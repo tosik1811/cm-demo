@@ -187,6 +187,20 @@ h3{font-family:var(--f-head);font-size:14px;margin:18px 0 8px;letter-spacing:.01
 .tr{font-size:13px}
 .tr summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:600}
 .tr div{margin-top:6px;line-height:1.5}
+.pdate{display:inline-flex;align-items:center;gap:4px}
+.pdate input{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:10px;padding:7px 10px;font:inherit}
+.pdate button,.linkbtn{border:0;background:none;color:var(--accent);font-weight:600;font-size:13px;padding:6px}
+details.day > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px 0}
+details.day > summary::-webkit-details-marker{display:none}
+details.day > summary h3{margin:0;font-size:15px}
+details.day > summary::before{content:"›";display:inline-block;width:14px;font-size:18px;line-height:1;color:var(--muted);transition:transform .15s}
+details.day[open] > summary::before{transform:rotate(90deg)}
+details.day > .daybody{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.daybar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;color:var(--muted);background:var(--late-soft);border-radius:12px;padding:8px 12px}
+.daybar b{color:var(--late)}
+.remind{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;align-self:flex-start}
+.remind:hover{border-color:var(--accent);color:var(--accent)}
+.reminded{font-size:12px;color:var(--ok);font-weight:600}
 .tools #who{flex:0 0 auto;max-width:42%}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
@@ -239,7 +253,9 @@ nav.tabs svg{width:22px;height:22px}
     <div class="ptools" id="ptools" hidden>
       <div class="seg" role="group" aria-label="Тип"><button type="button" data-type="all" aria-pressed="true">Все</button><button type="button" data-type="plan" aria-pressed="false">Планы</button><button type="button" data-type="report" aria-pressed="false">Отчёты</button></div>
       <select id="period" aria-label="Период"><option value="1">Сегодня</option><option value="7" selected>7 дней</option><option value="30">30 дней</option><option value="all">Всё время</option></select>
+      <span class="pdate"><input type="date" id="pdate" aria-label="Выбрать дату"><button type="button" id="pdate-x" aria-label="Сбросить дату" hidden>✕</button></span>
       <label class="chk"><input type="checkbox" id="unheard"> Только непрослушанные</label>
+      <button type="button" class="linkbtn" id="fold-all">Свернуть все</button>
     </div>
   </header>
 
@@ -588,7 +604,7 @@ function renderHow(){
   <section><h4>Какие сообщения приходят</h4><ol><li><b>Сразу</b>, только срочное: новая просрочка, товар заканчивается или партия не успевает, «Китай обновил заказ», план или отчёт для руководителя.</li><li><b>Утренняя сводка в 09:00</b>: всё остальное. Риски по срокам, «пора заказывать», «ждём Китай 24 ч+». У каждого КМ только его категории.</li></ol></section>
   <section><h4>Остатки: как бот считает</h4><ol><li><b>Хватит на N дней</b> = остаток в Украине ÷ средние продажи в день за 8 недель.</li><li>Бот смотрит, что едет: транзит и заказы в производстве (готовность + ${SHIP} дн доставки).</li><li><b>Заканчивается</b>: товар закончится раньше, чем придёт ближайшая партия, или ничего не едет, а новый заказ не успеет.</li><li><b>Пора заказывать</b>: с учётом всего, что едет, через месяц будет поздно размещать заказ.</li><li><b>Залежался</b>: запаса больше чем на 180 дней.</li><li>Срок нового заказа сейчас условно ${LEAD} дн: ${PROD} производство + ${SHIP} доставка + ${CNY} китайский Новый год. В рабочей версии настраивается по категориям.</li></ol></section>
   <section><h4>Остатки: кто что получает</h4><ol><li>КМ получает уведомление в тот же день, когда товар попал в «Заканчивается», а не в четверг.</li><li>КМ нажимает «Беру в работу», и бот 3 дня не напоминает, потом спрашивает, что решили.</li><li>Каждое утро в 09:00 (по Киеву, кроме воскресенья) приходит сводка по заказам и остаткам, каждому КМ только по его категориям.</li></ol></section>
-  <section><h4>Планы и отчёты</h4><ol><li><b>План</b>: КМ пишет боту /plan и отправляет текст. Бот сохраняет и пересылает руководителю.</li><li><b>Отчёт</b>: КМ просто отправляет боту голосовое. Бот пересылает его руководителю с подписью: имя, категория, дата.</li><li><b>Кому</b>: руководители категорий сдают Роме. Младшие КМ сдают руководителю своей категории.</li><li>Во вкладке «Планы» всё разложено по датам и категориям. Плитка «Нет плана» показывает, кто ещё не сдал план сегодня.</li></ol></section>
+  <section><h4>Планы и отчёты</h4><ol><li><b>План</b>: КМ пишет боту /plan и отправляет текст. Бот сохраняет и пересылает руководителю.</li><li><b>Отчёт</b>: КМ просто отправляет боту голосовое. Бот пересылает его руководителю с подписью: имя, категория, дата.</li><li><b>Кому</b>: руководители категорий сдают Роме. Младшие КМ сдают руководителю своей категории.</li><li>Во вкладке «Планы» одна строка — один человек за день: план и отчёт рядом. Дни сворачиваются, есть календарь и период.</li><li><b>Напомнить</b>: Рома и руководители категорий могут нажать «🔔 Напомнить» у того, кто не сдал. Человек получит в Telegram «Рома ждёт твой план/отчёт». В боте то же самое: команда /missing.</li></ol></section>
   <section><h4>Доступы</h4><ol><li><b>Рома и Валик</b> видят все категории.</li><li><b>КМ</b> видит только свои категории. В одной категории может быть несколько КМ, у одного КМ может быть несколько категорий.</li><li>Уведомления приходят только тем, у кого есть доступ к категории товара.</li><li><b>Младшие КМ</b> видят свою категорию, а их планы и отчёты уходят руководителю категории.</li><li>Категории: tech_charge, tech_audio, tech_gaming, tech_auto, tech_blogging, tech_transport_trends_seasonal, apple, android, glass, plotter, tech_home_office.</li></ol></section>
   <section><h4>Для китайской команды</h4><p>Ничего не меняется: Китай работает в вичате и вносит данные в 1С как раньше. Telegram им не нужен.</p></section>`;
 }
@@ -637,12 +653,20 @@ if (ACCESS){
 }
 const initials = n => n.replace(/^Мл\.\s*/,'').replace(/^КМ\s*/,'').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 /* Состояние вкладки: тип, период, только непрослушанные, только «нет плана» */
-const PSTATE = {type:'all', period:'7', unheard:false, missing:false};
+const PSTATE = {type:'all', period:'7', unheard:false, missing:false, date:''};
+const openDays = {};          // день → развёрнут ли (то, что пользователь сам переключил)
+const reminded = {};          // "Имя|plan" → время напоминания
+const CAN_REMIND = !ACCESS;   // демо: напоминать могут Рома/Валик/руководители (в демо — полный доступ)
+const iso = x => { const t = d(x); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; };
 const rid = e => e.who+'|'+e.d+'|'+e.tm;
 const HEARD_KEY = 'cm-heard';
 const heard = new Set((()=>{ try { const v = JSON.parse(localStorage.getItem(HEARD_KEY)||'null'); if (Array.isArray(v)) return v; } catch(e){} return journal.filter(e=>e.t==='report' && e.d!==fmt(TODAY)).map(rid); })());
 function saveHeard(){ try { localStorage.setItem(HEARD_KEY, JSON.stringify([...heard])); } catch(e){} }
-function inPeriod(x){ const n = days(TODAY, d(x)); if (n < 0) return false; return PSTATE.period==='all' || n < +PSTATE.period; }
+function inPeriod(x){
+  if (PSTATE.date) return iso(x)===PSTATE.date;
+  const n = days(TODAY, d(x)); if (n < 0) return false;
+  return PSTATE.period==='all' || n < +PSTATE.period;
+}
 function teamVisible(){ return TEAM.filter(m=>(!cat||m.cat===cat) && (!who||m.name===who)); }
 function planCounts(){
   const t = fmt(TODAY);
@@ -665,7 +689,7 @@ function renderPlansSummary(){
   $('#summary').innerHTML = items.map(([k,n,l,cls,on])=>`<button class="sum ${cls}" data-f="${k}" aria-pressed="${!!on}"><span class="n">${n}</span><span class="l">${l}</span></button>`).join('');
   $('#summary').querySelectorAll('button').forEach(b=>b.onclick=()=>{
     const k = b.dataset.f, on = b.getAttribute('aria-pressed')==='true';
-    PSTATE.unheard = false; PSTATE.missing = false;
+    PSTATE.unheard = false; PSTATE.missing = false; PSTATE.date = '';
     if (on){ PSTATE.type='all'; PSTATE.period='7'; }
     else if (k==='plan' || k==='report'){ PSTATE.type=k; PSTATE.period='1'; }
     else if (k==='unheard'){ PSTATE.unheard=true; PSTATE.type='report'; PSTATE.period='all'; }
@@ -676,14 +700,21 @@ function renderPlansSummary(){
 function syncPtools(){
   document.querySelectorAll('#ptools [data-type]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.type===PSTATE.type)));
   $('#period').value = PSTATE.period; $('#unheard').checked = PSTATE.unheard;
+  $('#pdate').value = PSTATE.date; $('#pdate-x').hidden = !PSTATE.date;
+  $('#period').disabled = !!PSTATE.date;
 }
 function wave(seed){ let s = seed*9301+49297, out=''; for (let i=0;i<40;i++){ s=(s*9301+49297)%233280; out += `<i style="height:${20+Math.round(s/233280*80)}%"></i>`; } return out; }
-function planCell(e, isToday){
-  if (!e) return `<div class="pcell"><div class="plabel">План</div><div class="none ${isToday?'bad':''}">${isToday?'Нет плана':'—'}</div></div>`;
+function remindCtl(name, kind){
+  if (!CAN_REMIND) return '';
+  const k = name+'|'+kind;
+  return reminded[k] ? `<span class="reminded">✓ Напомнили в ${reminded[k]}</span>` : `<button type="button" class="remind" data-remind="${k}">🔔 Напомнить</button>`;
+}
+function planCell(e, isToday, name){
+  if (!e) return `<div class="pcell"><div class="plabel">План</div><div class="none ${isToday?'bad':''}">${isToday?'Нет плана':'—'}</div>${isToday?remindCtl(name,'plan'):''}</div>`;
   return `<div class="pcell"><div class="plabel">План · ${e.tm}</div><div class="e-text">${e.text}</div></div>`;
 }
-function repCell(e, isToday){
-  if (!e) return `<div class="pcell"><div class="plabel">Отчёт</div><div class="none">${isToday?'Ещё не прислал':'—'}</div></div>`;
+function repCell(e, isToday, name){
+  if (!e) return `<div class="pcell"><div class="plabel">Отчёт</div><div class="none">${isToday?'Ещё не прислал':'—'}</div>${isToday?remindCtl(name,'report'):''}</div>`;
   const id = rid(e), h = heard.has(id);
   return `<div class="pcell"><div class="plabel">Отчёт · ${e.tm} ${h?'<span class="heard">✓ прослушано</span>':'<span class="new">● новый</span>'}</div>
     <div class="audio"><button type="button" data-play="${id}" aria-label="Слушать отчёт ${e.who}">▶</button><div class="wave">${wave(id.length*7+e.tm.charCodeAt(4))}</div><span class="dur">${e.dur}</span></div>
@@ -692,7 +723,7 @@ function repCell(e, isToday){
 function renderPlans(){
   const t = fmt(TODAY), people = teamVisible();
   const dates = [...new Set([t, ...journal.map(e=>e.d)])].filter(inPeriod).sort((a,b)=>d(b)-d(a));
-  let rows = 0;
+  let rows = 0, firstShown = false;
   const html = dates.map(day=>{
     const isToday = day===t;
     const list = people.map(m=>({
@@ -712,16 +743,42 @@ function renderPlans(){
     rows += list.length;
     const pc = list.filter(r=>r.plan).length, rc = list.filter(r=>r.rep).length;
     const label = isToday ? `Сегодня, ${day}` : (day===fmt(addDays(TODAY,-1)) ? `Вчера, ${day}` : day);
-    return `<section class="day"><h3>${label} <span class="dmeta">планов ${pc} · отчётов ${rc}</span></h3>
+    const first = !firstShown; firstShown = true;
+    const open = (day in openDays) ? openDays[day] : (first || !!PSTATE.date);
+    // Кто сегодня не сдал: полоска с кнопкой «Напомнить всем»
+    let bar = '';
+    if (isToday && CAN_REMIND){
+      const noPlan = list.filter(r=>!r.plan).map(r=>r.m.name), noRep = list.filter(r=>!r.rep).map(r=>r.m.name);
+      const left = [...noPlan.map(n=>n+'|plan'), ...noRep.map(n=>n+'|report')].filter(k=>!reminded[k]);
+      if (noPlan.length || noRep.length) bar = `<div class="daybar"><span>Не сдали план: <b>${noPlan.length}</b> · отчёт: <b>${noRep.length}</b></span>${left.length?`<button type="button" class="remind" data-remind-all="${left.join(',')}">🔔 Напомнить всем, кто не сдал (${left.length})</button>`:'<span class="reminded">✓ Всем напомнили</span>'}</div>`;
+    }
+    return `<details class="day" data-day="${day}"${open?' open':''}><summary><h3>${label}</h3><span class="dmeta">планов ${pc} · отчётов ${rc}</span></summary>
+      <div class="daybody">${bar}
       <div class="prows${PSTATE.type!=='all' ? ' only-'+PSTATE.type : ''}">${list.map(r=>`<div class="prow">
         <div class="pwho"><div class="ava">${initials(r.m.name)}</div><div class="e-who"><b>${r.m.name}</b><small><span class="chip">${r.m.cat}</span> ${r.m.junior?'младший → ':'→ '}${r.m.to}</small></div></div>
-        ${PSTATE.type!=='report' ? planCell(r.plan,isToday) : ''}
-        ${PSTATE.type!=='plan' ? repCell(r.rep,isToday) : ''}
-      </div>`).join('')}</div></section>`;
+        ${PSTATE.type!=='report' ? planCell(r.plan,isToday,r.m.name) : ''}
+        ${PSTATE.type!=='plan' ? repCell(r.rep,isToday,r.m.name) : ''}
+      </div>`).join('')}</div></div></details>`;
   }).join('');
   $('#cnt').textContent = `${rows} строк`;
-  $('#v-plans').innerHTML = html || '<div class="empty">Ничего не найдено. Сбросьте фильтр.</div>';
+  $('#v-plans').innerHTML = html || `<div class="empty">${PSTATE.date ? 'За эту дату записей нет.' : 'Ничего не найдено. Сбросьте фильтр.'}</div>`;
   $('#v-plans').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{ heard.add(b.dataset.play); saveHeard(); toast('Демо: в рабочей версии здесь играет голосовое. Отмечено как прослушанное'); render(); });
+  $('#v-plans').querySelectorAll('details.day').forEach(el=>el.addEventListener('toggle', ()=>{ openDays[el.dataset.day] = el.open; updateFoldBtn(); }));
+  $('#v-plans').querySelectorAll('[data-remind]').forEach(b=>b.onclick=()=>sendReminders([b.dataset.remind]));
+  $('#v-plans').querySelectorAll('[data-remind-all]').forEach(b=>b.onclick=()=>sendReminders(b.dataset.remindAll.split(',')));
+  updateFoldBtn();
+}
+function sendReminders(keys){
+  const now = new Date(), tm = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  keys.forEach(k=>{ reminded[k] = tm; });
+  const [n, kind] = keys[0].split('|');
+  toast(keys.length===1 ? `Демо: ${n} получит в Telegram «Рома ждёт твой ${kind==='plan'?'план':'отчёт'} на сегодня»` : `Демо: напоминания отправлены (${keys.length})`);
+  render();
+}
+function updateFoldBtn(){
+  const all = [...document.querySelectorAll('#v-plans details.day')];
+  $('#fold-all').textContent = all.length && all.every(x=>x.open) ? 'Свернуть все' : 'Развернуть все';
+  $('#fold-all').hidden = all.length < 2;
 }
 
 const SUB = {orders:'Заказы Китай', stock:'Остатки в Украине', plans:'Планы и отчёты', notif:'Сообщения бота', how:'Как это работает'};
@@ -747,6 +804,10 @@ $('#who').innerHTML = '<option value="">Все сотрудники</option>' + 
 $('#who').onchange = e=>{who=e.target.value; render();};
 document.querySelectorAll('#ptools [data-type]').forEach(b=>b.onclick=()=>{ PSTATE.type=b.dataset.type; PSTATE.missing=false; if (b.dataset.type!=='report') PSTATE.unheard=false; syncPtools(); render(); });
 $('#period').onchange = e=>{ PSTATE.period=e.target.value; PSTATE.missing=false; render(); };
+$('#pdate').max = iso(fmt(TODAY));
+$('#pdate').onchange = e=>{ PSTATE.date = e.target.value; PSTATE.missing=false; PSTATE.unheard=false; syncPtools(); render(); };
+$('#pdate-x').onclick = ()=>{ PSTATE.date=''; syncPtools(); render(); };
+$('#fold-all').onclick = ()=>{ const all = [...document.querySelectorAll('#v-plans details.day')]; const open = !all.every(x=>x.open); all.forEach(x=>{ x.open = open; openDays[x.dataset.day] = open; }); updateFoldBtn(); };
 $('#unheard').onchange = e=>{ PSTATE.unheard=e.target.checked; PSTATE.missing=false; if (PSTATE.unheard) PSTATE.type='report'; syncPtools(); render(); };
 
 /* Тема: авто (как в системе / Telegram) → светлая → тёмная. Выбор запоминается в этом браузере. */

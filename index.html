@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>:root{color-scheme:light;padding-top:calc(env(safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><title>Category Management</title>
+<style>:root{color-scheme:light;padding-top:calc(env(safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}
+#fs-btn{flex:0 0 auto;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:10px;padding:7px 12px;font:600 13px/1.2 var(--f-body);cursor:pointer;white-space:nowrap}
+#fs-btn:hover{border-color:var(--accent);color:var(--accent)}
+.titlerow{align-items:center!important}</style><title>Category Management</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
@@ -534,16 +537,32 @@ renderNotif(); renderHow(); render();
   if (tg && tg.initData !== undefined) {
     tg.ready(); tg.expand();
     if (tg.colorScheme) document.documentElement.setAttribute('data-theme', tg.colorScheme);
-    // Telegram Desktop / macOS / Web: ask for a big (fullscreen) window. Phones keep the normal size.
+    // Telegram Desktop / macOS / Web: fullscreen only by button (and Esc to exit). Phones: no button.
     var desktop = ['tdesktop', 'macos', 'weba', 'webk', 'web', 'unigram'].indexOf(tg.platform) !== -1;
     if (desktop && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0') && tg.requestFullscreen) {
-      try { tg.requestFullscreen(); } catch (e) { console.warn('fullscreen not available', e); }
+      var fsBtn = document.createElement('button');
+      fsBtn.id = 'fs-btn'; fsBtn.type = 'button';
+      var setLabel = function () { fsBtn.textContent = tg.isFullscreen ? '✕ Выйти из полного экрана' : '⛶ Во весь экран'; };
+      fsBtn.onclick = function () {
+        try { if (tg.isFullscreen) tg.exitFullscreen(); else tg.requestFullscreen(); } catch (e) { console.warn(e); }
+      };
+      setLabel();
+      tg.onEvent('fullscreenChanged', setLabel);
+      tg.onEvent('fullscreenFailed', function () { fsBtn.hidden = true; });
+      var row = document.querySelector('.titlerow');
+      if (row) row.appendChild(fsBtn);
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var sheet = document.getElementById('sheet');
+        if (sheet && !sheet.hidden) return; // first Esc closes the card (handled by the app)
+        if (tg.isFullscreen) { try { tg.exitFullscreen(); } catch (err) {} }
+      }, true);
     }
   }
   var p = new URLSearchParams(location.search);
   var o = p.get('order'), s = p.get('sku'), t = p.get('tab');
   try {
-    if (o) { tab('orders'); openSheet('Р—Рџ-' + o); }
+    if (o) { tab('orders'); openSheet('ЗП-' + o); }
     else if (s) { tab('stock'); openSku(s); }
     else if (t) { tab(t); }
   } catch (e) { console.error(e); }

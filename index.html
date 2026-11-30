@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><title>Category Management</title>
+<style>:root{color-scheme:light;padding-top:calc(env(safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><title>Category Management</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
@@ -145,6 +145,28 @@ nav.tabs svg{width:22px;height:22px}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:13px;z-index:30;max-width:90vw}
 @media (max-width:380px){.sum .n{font-size:18px}.sum{padding:7px 8px}.ph{width:44px;height:44px}.ph svg{width:24px;height:24px}}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}}
+
+/* ПК-режим: меню слева, карточки в колонки, детали панелью справа */
+@media (min-width:900px){
+  nav.tabs{top:0;bottom:0;right:auto;width:210px;border-top:0;border-right:1px solid var(--line);padding:calc(16px + env(safe-area-inset-top,0px)) 10px 16px}
+  nav.tabs .in{display:flex;flex-direction:column;gap:4px;max-width:none}
+  nav.tabs button{flex-direction:row;justify-content:flex-start;gap:10px;padding:10px 12px;font-size:14px;border-radius:10px}
+  nav.tabs button[aria-selected="true"]{background:var(--accent-soft)}
+  nav.tabs::before{content:"Category Management";display:block;font-family:var(--f-head);font-weight:700;font-size:15px;padding:4px 12px 14px;color:var(--fg)}
+  .app{max-width:none;margin:0 0 0 210px;padding-bottom:24px}
+  header.top{padding-block:16px 14px}
+  .summary{max-width:760px}
+  .tools{max-width:760px}
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start;gap:14px;padding-block:18px}
+  .chat{max-width:680px}
+  .howto{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));align-items:start}
+  .scrim{background:rgba(10,13,20,.25)}
+  .sheet{left:auto;right:0;top:0;bottom:0;width:min(520px,44vw);max-height:none;margin:0;border-radius:0;border-left:1px solid var(--line);padding-block:calc(12px + env(safe-area-inset-top,0px)) 24px}
+  .grab{display:none}
+  .toast{bottom:24px}
+  .card:hover{border-color:var(--accent)}
+}
+@media (min-width:900px) and (prefers-reduced-motion:no-preference){.sheet{animation:side .2s ease-out}@keyframes side{from{transform:translateX(40px);opacity:.6}to{transform:none;opacity:1}}}
 </style>
 
 <div class="app">
@@ -512,6 +534,11 @@ renderNotif(); renderHow(); render();
   if (tg && tg.initData !== undefined) {
     tg.ready(); tg.expand();
     if (tg.colorScheme) document.documentElement.setAttribute('data-theme', tg.colorScheme);
+    // Telegram Desktop / macOS / Web: ask for a big (fullscreen) window. Phones keep the normal size.
+    var desktop = ['tdesktop', 'macos', 'weba', 'webk', 'web', 'unigram'].indexOf(tg.platform) !== -1;
+    if (desktop && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0') && tg.requestFullscreen) {
+      try { tg.requestFullscreen(); } catch (e) { console.warn('fullscreen not available', e); }
+    }
   }
   var p = new URLSearchParams(location.search);
   var o = p.get('order'), s = p.get('sku'), t = p.get('tab');

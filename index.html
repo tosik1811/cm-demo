@@ -162,6 +162,31 @@ h3{font-family:var(--f-head);font-size:14px;margin:18px 0 8px;letter-spacing:.01
 .wave i{flex:1 1 0;min-width:2px;max-width:4px;border-radius:2px;background:var(--accent);opacity:.5}
 .dur{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sum.acc .n{color:var(--accent)}
+.sum .n small{font-size:13px;color:var(--muted);font-weight:600}
+.titlerow{flex-wrap:wrap}
+.hbtns{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+#theme-btn{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:10px;padding:7px 10px;font:600 12px/1.2 var(--f-body);white-space:nowrap}
+#theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:8px;padding:6px 12px;font-weight:600;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.ptools select{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:10px;padding:8px 10px;font:inherit}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.dmeta{font-family:var(--f-body);font-weight:500;font-size:12px;color:var(--muted);margin-left:6px}
+.prows{display:flex;flex-direction:column;gap:10px}
+.prow{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.pwho{display:flex;gap:10px;align-items:center;min-width:0}
+.pcell{display:flex;flex-direction:column;gap:6px;min-width:0}
+.plabel{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.none{font-size:13px;color:var(--muted)}
+.none.bad{color:var(--late);font-weight:600}
+.new{color:var(--accent);text-transform:none;letter-spacing:0}
+.heard{color:var(--ok);text-transform:none;letter-spacing:0;font-weight:500}
+.chip{display:inline-block;background:var(--surface-2);border-radius:6px;padding:1px 6px;font-size:11px;color:var(--muted)}
+.tr{font-size:13px}
+.tr summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:600}
+.tr div{margin-top:6px;line-height:1.5}
 .tools #who{flex:0 0 auto;max-width:42%}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
@@ -189,6 +214,8 @@ nav.tabs svg{width:22px;height:22px}
   .chat > .who-to{grid-column:1/-1}
   .msg{max-width:none}
   .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start;gap:16px}
+  .prow{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(0,1fr);align-items:start;gap:20px}
+  .prows.only-plan .prow,.prows.only-report .prow{grid-template-columns:250px minmax(0,1fr)}
   .howto{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));align-items:start}
   .scrim{background:rgba(10,13,20,.25)}
   .sheet{left:auto;right:0;top:0;bottom:0;width:min(520px,44vw);max-height:none;margin:0;border-radius:0;border-left:1px solid var(--line);padding-block:calc(12px + env(safe-area-inset-top,0px)) 24px}
@@ -202,12 +229,17 @@ nav.tabs svg{width:22px;height:22px}
 <div class="app">
   <header class="top wrap">
     <div class="demo"><b>ПРОТОТИП</b> данные выдуманы, сегодня условно 12.12.2026</div>
-    <div class="titlerow"><h1>Category Management<small id="sub">Заказы Китай</small></h1><span class="today" id="cnt"></span></div>
+    <div class="titlerow"><h1>Category Management<small id="sub">Заказы Китай</small></h1><span class="today" id="cnt"></span><div class="hbtns"><button type="button" id="theme-btn" aria-label="Переключить тему">◐ Тема: авто</button></div></div>
     <div class="summary" id="summary"></div>
     <div class="tools" id="tools">
       <input id="q" type="search" placeholder="Товар, номер, фабрика" aria-label="Поиск">
       <select id="cat" aria-label="Категория"></select>
       <select id="who" aria-label="Сотрудник" hidden></select>
+    </div>
+    <div class="ptools" id="ptools" hidden>
+      <div class="seg" role="group" aria-label="Тип"><button type="button" data-type="all" aria-pressed="true">Все</button><button type="button" data-type="plan" aria-pressed="false">Планы</button><button type="button" data-type="report" aria-pressed="false">Отчёты</button></div>
+      <select id="period" aria-label="Период"><option value="1">Сегодня</option><option value="7" selected>7 дней</option><option value="30">30 дней</option><option value="all">Всё время</option></select>
+      <label class="chk"><input type="checkbox" id="unheard"> Только непрослушанные</label>
     </div>
   </header>
 
@@ -514,12 +546,9 @@ const notifs = [
   ['КМ Charge 2','09:00','📉 Партия не успевает','Кабель Type-C → Type-C 60W<br>Остаток 900 шт закончится ~26.12, а партия из заказа ЗП-001231 придёт ~16.01. Без товара около 22 дней.<br><i>Можно попросить фабрику отгрузить часть партии раньше или отправить авиа.</i>',['Беру в работу','Открыть товар'],false,null,null,'CB-CC60'],
   ['КМ Charge 2','09:00','⚠️ Просрочка 1 день','Заказ ЗП-001231 · Кабель Type-C → Type-C 60W, 1 м<br>Фабрика CB-12. План: 11.12<br>Последний комментарий Китая (05.12): «Ждём оплётку от поставщика, возможна задержка 3–4 дня»<br><i>Напиши китайцу в вичат и нажми «Я запросил у Китая».</i>',['Я запросил у Китая','Открыть карточку'],false,'ЗП-001231',null,null],
   ['КМ Plotter','08:40','✅ Китай обновил заказ','ЗП-001212 · Гидрогелевая плёнка для плоттера<br>Статус: Производство → <b>Инспекция</b><br>Комментарий Китая: «Инспекция 13.12, отчёт пришлём сразу»',['Открыть карточку','Всё ок'],false,'ЗП-001212',null,null],
-  ['КМ Charge 1','09:00','⏳ Ждём Китай уже 24 ч','ЗП-001198 · Магнитный повербанк 10000 мАч<br>Ты запросил обновление 11.12, в 1С пока изменений нет. Напомни китайцу.',['Напомнил','Сообщить руководителю'],false,'ЗП-001198',null,null],
-  ['КМ Gaming','09:00','🕓 Риск по сроку','ЗП-001239 · Игровая мышь 6400 DPI<br>План 13.12 (через 1 день). Китай не обновлял статус 10 дней.',['Я запросил у Китая','Открыть карточку'],false,'ЗП-001239',null,null],
   ['Рома','09:41','📝 План · КМ Charge 1 · tech_charge','12.12<br>1. Дожать фабрику CB-12 по оплётке (ЗП-001231)<br>2. Решить по повербанку 5000: дозаказ или замена<br>3. Посчитать авиа для 1000 кабелей',['Открыть планы'],false,null,null,null],
   ['КМ Charge 1','18:06','🎙 Отчёт · КМ Charge 2 (младший КМ) · tech_charge','12.12 · голосовое 1:47<br><i>Младшие КМ отправляют руководителю категории, не Роме.</i>',['Открыть отчёты'],false,null,null,null],
-  ['Все КМ','09:00','📦 Утренняя сводка по остаткам','Заканчиваются: 4 · Пора заказывать: 2 · Залежались: 1<br>По каждому КМ отдельно — только его категории.',['Открыть остатки'],false,null,null,null],
-  ['Все КМ','10:00','Утренняя сводка по заказам','Просрочено: 3 · Под риском: 3 · Ждём ответ Китая: 2<br>Отгружено за неделю: 1',['Открыть список'],false,null,null,null],
+  ['Каждый КМ (только свои категории)','09:00','☀️ Утренняя сводка','<b>Заказы:</b> просрочено 3 · под риском 3 · ждём Китай 2<br><b>Остатки:</b> заканчиваются 4 · пора заказывать 2 · залежались 1<br><br><b>Требует внимания:</b><br>⏳ ЗП-001198 повербанк 10000: ждём Китай 24 ч+<br>🕓 ЗП-001239 мышь 6400: срок 13.12, Китай молчит 10 дней<br>🟡 Чехол iPhone 16 Pro: заказать до 27.12<br><i>Риски и напоминания приходят только сюда, чтобы не засорять чат.</i>',['Открыть список','Открыть остатки'],false,null,null,null],
 ];
 if (ACCESS){ for (let i = notifs.length-1; i >= 0; i--){ const m = notifs[i]; if ((m[6] && !orders.some(o=>o.id===m[6])) || (m[8] && !skus.some(s=>s.id===m[8]))) notifs.splice(i,1); } }
 function renderNotif(){
@@ -534,8 +563,8 @@ $('#v-notif').addEventListener('click', e=>{
   if (a==='Открыть товар'){ tab('stock'); openSku(s.id); return; }
   if (a==='Открыть список'){ filters.orders='all'; tab('orders'); return; }
   if (a==='Открыть остатки'){ filters.stock='all'; tab('stock'); return; }
-  if (a==='Открыть планы'){ filters.plans='plan'; tab('plans'); return; }
-  if (a==='Открыть отчёты'){ filters.plans='report'; tab('plans'); return; }
+  if (a==='Открыть планы'){ Object.assign(PSTATE,{type:'plan',period:'1',unheard:false,missing:false}); syncPtools(); tab('plans'); return; }
+  if (a==='Открыть отчёты'){ Object.assign(PSTATE,{type:'report',period:'all',unheard:true,missing:false}); syncPtools(); tab('plans'); return; }
   if (a==='Я запросил у Китая'){
     if (!o.waiting){ o.waiting = fmt(TODAY); o.log.push([fmt(TODAY),'ua',o.km,'Запросил у Китая в вичате статус и причину задержки. Бот следит за заказом в 1С']); }
     m[7] = `Запрос отмечен ${fmt(TODAY)}. Бот следит за заказом в 1С`; toast('Отмечено. Бот следит за изменениями в 1С');
@@ -555,7 +584,8 @@ function renderHow(){
   $('#v-how').innerHTML = `
   <section><h4>Откуда данные</h4><p>Всё читается из BAS / 1С «Управление торговлей» каждые 15–30 минут: заказы поставщикам, плановые даты, комментарии Китая, остатки по складам, продажи, товары в пути, фото из карточки товара. В 1С система ничего не пишет.</p></section>
   <section><h4>Заказы: что считается проблемой</h4><ol><li><b>Просрочка</b>: плановая дата прошла, а товар ещё не готов.</li><li><b>Риск</b>: до даты 3 дня или меньше, либо Китай не обновлял статус 7+ дней.</li><li><b>Проблема</b>: Китай сам отметил проблему.</li></ol></section>
-  <section><h4>Заказы: как идёт работа</h4><ol><li>Утром бот присылает КМ его просрочки и риски.</li><li>КМ сам пишет китайцу в вичат и нажимает «Я запросил у Китая». На заказе появляется отметка «Ждём Китай».</li><li>Бот следит именно за этим заказом в 1С.</li><li>Как только в 1С меняется дата, статус или комментарий, бот присылает КМ «Китай обновил заказ» и обновляет карточку.</li><li>Если за 24 ч в 1С ничего не изменилось, бот напоминает КМ. Руководителя КМ подключает сам кнопкой.</li></ol></section>
+  <section><h4>Заказы: как идёт работа</h4><ol><li>Утром бот присылает КМ его просрочки и риски.</li><li>КМ сам пишет китайцу в вичат и нажимает «Я запросил у Китая». На заказе появляется отметка «Ждём Китай».</li><li>Бот следит именно за этим заказом в 1С.</li><li>Как только в 1С меняется дата, статус или комментарий, бот присылает КМ «Китай обновил заказ» и обновляет карточку.</li><li>Если за 24 ч в 1С ничего не изменилось, заказ попадает в утреннюю сводку КМ. Руководителя КМ подключает сам кнопкой.</li></ol></section>
+  <section><h4>Какие сообщения приходят</h4><ol><li><b>Сразу</b>, только срочное: новая просрочка, товар заканчивается или партия не успевает, «Китай обновил заказ», план или отчёт для руководителя.</li><li><b>Утренняя сводка в 09:00</b>: всё остальное. Риски по срокам, «пора заказывать», «ждём Китай 24 ч+». У каждого КМ только его категории.</li></ol></section>
   <section><h4>Остатки: как бот считает</h4><ol><li><b>Хватит на N дней</b> = остаток в Украине ÷ средние продажи в день за 8 недель.</li><li>Бот смотрит, что едет: транзит и заказы в производстве (готовность + ${SHIP} дн доставки).</li><li><b>Заканчивается</b>: товар закончится раньше, чем придёт ближайшая партия, или ничего не едет, а новый заказ не успеет.</li><li><b>Пора заказывать</b>: с учётом всего, что едет, через месяц будет поздно размещать заказ.</li><li><b>Залежался</b>: запаса больше чем на 180 дней.</li><li>Срок нового заказа сейчас условно ${LEAD} дн: ${PROD} производство + ${SHIP} доставка + ${CNY} китайский Новый год. В рабочей версии настраивается по категориям.</li></ol></section>
   <section><h4>Остатки: кто что получает</h4><ol><li>КМ получает уведомление в тот же день, когда товар попал в «Заканчивается», а не в четверг.</li><li>КМ нажимает «Беру в работу», и бот 3 дня не напоминает, потом спрашивает, что решили.</li><li>Каждое утро в 09:00 (по Киеву, кроме воскресенья) приходит сводка по заказам и остаткам, каждому КМ только по его категориям.</li></ol></section>
   <section><h4>Планы и отчёты</h4><ol><li><b>План</b>: КМ пишет боту /plan и отправляет текст. Бот сохраняет и пересылает руководителю.</li><li><b>Отчёт</b>: КМ просто отправляет боту голосовое. Бот пересылает его руководителю с подписью: имя, категория, дата.</li><li><b>Кому</b>: руководители категорий сдают Роме. Младшие КМ сдают руководителю своей категории.</li><li>Во вкладке «Планы» всё разложено по датам и категориям. Плитка «Нет плана» показывает, кто ещё не сдал план сегодня.</li></ol></section>
@@ -586,15 +616,19 @@ const journal = [
   {t:'plan',who:'КМ Apple',d:'12.12',tm:'10:22',text:'1. Чехол iPhone 16 Pro MagSafe: разместить заказ до 27.12\n2. Сверить цвета чехлов iPhone 17 с образцами'},
   {t:'plan',who:'Мл. КМ Blogging',d:'12.12',tm:'10:30',text:'1. Собрать отзывы по петличкам за ноябрь\n2. Сравнить цены конкурентов на Rozetka'},
   {t:'plan',who:'КМ Glass',d:'12.12',tm:'11:02',text:'1. Стекло iPhone 16: остаток на 250 дней, подумать об акции\n2. Стекло S25: встретить транзит 02.01'},
-  {t:'report',who:'КМ Charge 1',d:'12.12',tm:'18:30',dur:'3:12'},
-  {t:'report',who:'КМ Charge 2',d:'12.12',tm:'18:05',dur:'1:47'},
-  {t:'report',who:'КМ Gaming',d:'12.12',tm:'18:44',dur:'2:05'},
+  {t:'report',who:'КМ Charge 1',d:'12.12',tm:'18:30',dur:'3:12',tr:'По CB-12 оплётку обещают 15-го, значит кабели Type-C 60W отгрузят примерно 18–19 декабря. По повербанку 5000 предлагаю не дозаказывать старую модель, а взять замену с новой ячейкой, образец будет в понедельник. Авиа для 1000 кабелей выходит примерно 2,1 доллара за штуку, считаю, что выгодно, чтобы не было дыры в 3 недели.'},
+  {t:'report',who:'КМ Charge 2',d:'12.12',tm:'18:05',dur:'1:47',tr:'Остатки по кабелям обновил, всё сходится с 1С. Расчёт авиа скинул КМ Charge 1. Завтра займусь упаковкой для станции 3-в-1.'},
+  {t:'report',who:'КМ Gaming',d:'12.12',tm:'18:44',dur:'2:05',tr:'Китай по мышке так и не ответил, написал повторно Panda, жду до завтра. Свичи на клавиатуру пришли нормальные, сборка идёт. Список новинок к выставке готов наполовину.'},
   {t:'plan',who:'КМ Blogging',d:'11.12',tm:'09:48',text:'1. Петличка 2-в-1: тест связи 14.12\n2. Подобрать новый штатив для наборов'},
   {t:'plan',who:'КМ Plotter',d:'11.12',tm:'10:15',text:'1. Плёнка гидрогель: дождаться инспекции 13.12\n2. Посчитать заказ плёнки до 20.12'},
-  {t:'report',who:'КМ Gaming',d:'11.12',tm:'19:02',dur:'2:31'},
-  {t:'report',who:'КМ Plotter',d:'11.12',tm:'18:20',dur:'1:05'},
-  {t:'report',who:'КМ Android',d:'10.12',tm:'18:50',dur:'2:50'},
+  {t:'report',who:'КМ Gaming',d:'11.12',tm:'19:02',dur:'2:31',tr:'Мышь: упаковку печатают, но статус не обновили. Наушники 7.1 в транзите, придут 20-го. Нужно решить по цене клавиатуры к презентации.'},
+  {t:'report',who:'КМ Plotter',d:'11.12',tm:'18:20',dur:'1:05',tr:'Плёнка готова, инспекция 13-го. Заказ следующей партии посчитаю до 20-го.'},
+  {t:'report',who:'КМ Android',d:'10.12',tm:'18:50',dur:'2:50',tr:'Чехлы S26 Ultra: литьё закончили, печать с 15-го. Остатка хватит примерно до 8 января, партия придёт позже, будет дыра около двух недель. Предлагаю часть отправить авиа.'},
   {t:'plan',who:'КМ Android',d:'10.12',tm:'09:35',text:'1. Чехлы S26 Ultra: печать с 15.12\n2. Проверить, хватит ли остатка до прихода партии'},
+  {t:'plan',who:'КМ Charge 1',d:'28.11',tm:'09:30',text:'1. Финализировать заказы до китайского Нового года\n2. Проверить упаковку GaN 65W'},
+  {t:'report',who:'КМ Charge 1',d:'28.11',tm:'18:40',dur:'2:58',tr:'Все заказы по charge размещены до дедлайна 21.11, кроме станции 3-в-1, её разместили 6 декабря. Упаковка GaN согласована.'},
+  {t:'plan',who:'КМ Apple',d:'25.11',tm:'10:05',text:'1. Образцы цветов чехлов iPhone 17\n2. Сравнить цены MagSafe-чехлов с конкурентами'},
+  {t:'report',who:'КМ Gaming',d:'21.11',tm:'18:15',dur:'4:10',tr:'Обсуждали с Ромой стратегию по мышкам за 40 юаней и клавиатурам за 100. Нужно собрать предложения фабрик к квартальной презентации.'},
 ];
 journal.forEach(e=>{ const m = TEAM.find(x=>x.name===e.who); e.cat = m.cat; e.to = m.to; e.junior = !!m.junior; });
 if (ACCESS){
@@ -602,54 +636,96 @@ if (ACCESS){
   for (let i = journal.length-1; i >= 0; i--) if (!ACCESS.includes(journal[i].cat)) journal.splice(i,1);
 }
 const initials = n => n.replace(/^Мл\.\s*/,'').replace(/^КМ\s*/,'').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-const missingToday = () => TEAM.filter(m=>!journal.some(e=>e.t==='plan' && e.d===fmt(TODAY) && e.who===m.name));
-
+/* Состояние вкладки: тип, период, только непрослушанные, только «нет плана» */
+const PSTATE = {type:'all', period:'7', unheard:false, missing:false};
+const rid = e => e.who+'|'+e.d+'|'+e.tm;
+const HEARD_KEY = 'cm-heard';
+const heard = new Set((()=>{ try { const v = JSON.parse(localStorage.getItem(HEARD_KEY)||'null'); if (Array.isArray(v)) return v; } catch(e){} return journal.filter(e=>e.t==='report' && e.d!==fmt(TODAY)).map(rid); })());
+function saveHeard(){ try { localStorage.setItem(HEARD_KEY, JSON.stringify([...heard])); } catch(e){} }
+function inPeriod(x){ const n = days(TODAY, d(x)); if (n < 0) return false; return PSTATE.period==='all' || n < +PSTATE.period; }
+function teamVisible(){ return TEAM.filter(m=>(!cat||m.cat===cat) && (!who||m.name===who)); }
+function planCounts(){
+  const t = fmt(TODAY);
+  return {
+    plan: new Set(journal.filter(e=>e.t==='plan'&&e.d===t).map(e=>e.who)).size,
+    report: new Set(journal.filter(e=>e.t==='report'&&e.d===t).map(e=>e.who)).size,
+    team: TEAM.length,
+    unheard: journal.filter(e=>e.t==='report' && !heard.has(rid(e))).length,
+    missing: TEAM.filter(m=>!journal.some(e=>e.t==='plan'&&e.d===t&&e.who===m.name)).length,
+  };
+}
 function renderPlansSummary(){
-  const today = fmt(TODAY);
-  const c = { plan: journal.filter(e=>e.t==='plan'&&e.d===today).length, report: journal.filter(e=>e.t==='report'&&e.d===today).length, missing: missingToday().length, all: journal.length };
-  const items = [['plan','Планы сегодня','acc'],['report','Отчёты сегодня','acc'],['missing','Нет плана','late'],['all','За неделю','done']];
-  $('#summary').innerHTML = items.map(([k,l,cls])=>`<button class="sum ${cls}" data-f="${k}" aria-pressed="${filters.plans===k}"><span class="n">${c[k]}</span><span class="l">${l}</span></button>`).join('');
-  $('#summary').querySelectorAll('button').forEach(b=>b.onclick=()=>{ filters.plans = filters.plans===b.dataset.f ? 'all' : b.dataset.f; render(); });
+  const c = planCounts();
+  const items = [
+    ['plan', `${c.plan}<small>/${c.team}</small>`, 'Планы сегодня', 'acc', PSTATE.type==='plan' && PSTATE.period==='1' && !PSTATE.missing],
+    ['report', `${c.report}<small>/${c.team}</small>`, 'Отчёты сегодня', 'acc', PSTATE.type==='report' && PSTATE.period==='1' && !PSTATE.unheard],
+    ['unheard', c.unheard, 'Не прослушано', 'risk', PSTATE.unheard],
+    ['missing', c.missing, 'Нет плана сегодня', 'late', PSTATE.missing],
+  ];
+  $('#summary').innerHTML = items.map(([k,n,l,cls,on])=>`<button class="sum ${cls}" data-f="${k}" aria-pressed="${!!on}"><span class="n">${n}</span><span class="l">${l}</span></button>`).join('');
+  $('#summary').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const k = b.dataset.f, on = b.getAttribute('aria-pressed')==='true';
+    PSTATE.unheard = false; PSTATE.missing = false;
+    if (on){ PSTATE.type='all'; PSTATE.period='7'; }
+    else if (k==='plan' || k==='report'){ PSTATE.type=k; PSTATE.period='1'; }
+    else if (k==='unheard'){ PSTATE.unheard=true; PSTATE.type='report'; PSTATE.period='all'; }
+    else if (k==='missing'){ PSTATE.missing=true; PSTATE.type='plan'; PSTATE.period='1'; }
+    syncPtools(); render();
+  });
+}
+function syncPtools(){
+  document.querySelectorAll('#ptools [data-type]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.type===PSTATE.type)));
+  $('#period').value = PSTATE.period; $('#unheard').checked = PSTATE.unheard;
 }
 function wave(seed){ let s = seed*9301+49297, out=''; for (let i=0;i<40;i++){ s=(s*9301+49297)%233280; out += `<i style="height:${20+Math.round(s/233280*80)}%"></i>`; } return out; }
-function entryCard(e, i){
-  const toLine = e.junior ? `младший КМ → ${e.to}` : `→ ${e.to}`;
-  return `<div class="entry">
-    <div class="e-head"><div class="ava">${initials(e.who)}</div><div class="e-who"><b>${e.who}</b><small>${e.tm} · ${toLine}</small></div>
-      <span class="pill ${e.t==='plan'?'p-plan':'p-rep'}">${e.t==='plan'?'План':'Отчёт'}</span></div>
-    ${e.t==='plan' ? `<div class="e-text">${e.text}</div>`
-      : `<div class="audio"><button type="button" data-play="${i}" aria-label="Слушать">▶</button><div class="wave">${wave(i+3)}</div><span class="dur">${e.dur}</span></div>`}
-  </div>`;
+function planCell(e, isToday){
+  if (!e) return `<div class="pcell"><div class="plabel">План</div><div class="none ${isToday?'bad':''}">${isToday?'Нет плана':'—'}</div></div>`;
+  return `<div class="pcell"><div class="plabel">План · ${e.tm}</div><div class="e-text">${e.text}</div></div>`;
+}
+function repCell(e, isToday){
+  if (!e) return `<div class="pcell"><div class="plabel">Отчёт</div><div class="none">${isToday?'Ещё не прислал':'—'}</div></div>`;
+  const id = rid(e), h = heard.has(id);
+  return `<div class="pcell"><div class="plabel">Отчёт · ${e.tm} ${h?'<span class="heard">✓ прослушано</span>':'<span class="new">● новый</span>'}</div>
+    <div class="audio"><button type="button" data-play="${id}" aria-label="Слушать отчёт ${e.who}">▶</button><div class="wave">${wave(id.length*7+e.tm.charCodeAt(4))}</div><span class="dur">${e.dur}</span></div>
+    ${e.tr?`<details class="tr"><summary>Расшифровка (авто)</summary><div>${e.tr}</div></details>`:''}</div>`;
 }
 function renderPlans(){
-  const f = filters.plans, today = fmt(TODAY);
-  if (f==='missing'){
-    const list = missingToday().filter(m=>(!cat||m.cat===cat) && (!who||m.name===who));
-    $('#cnt').textContent = `${list.length} чел.`;
-    $('#v-plans').innerHTML = list.length ? `<div class="day"><h3>Не сдали план сегодня, ${today}</h3><div class="cats">${list.map(m=>`<div class="entry missing"><div class="e-head"><div class="ava">${initials(m.name)}</div><div class="e-who"><b>${m.name}</b><small>${m.cat} · сдаёт: ${m.to}</small></div><span class="pill p-late">Нет плана</span></div></div>`).join('')}</div></div>`
-      : '<div class="empty">Все сдали план 👌</div>';
-    return;
-  }
-  const list = journal.map((e,i)=>({...e,i})).filter(e=>{
-    if (f==='plan' && e.t!=='plan') return false;
-    if (f==='report' && e.t!=='report') return false;
-    if (f!=='all' && f!=='missing' && e.d!==today) return false;
-    if (who && e.who!==who) return false;
-    return match(e.who+' '+(e.text||'')+' '+e.cat, e.cat);
-  }).sort((a,b)=>d(b.d)-d(a.d) || b.tm.localeCompare(a.tm));
-  $('#cnt').textContent = `${list.length} записей`;
-  if (!list.length){ $('#v-plans').innerHTML = '<div class="empty">Пока ничего нет. Сбросьте фильтр.</div>'; return; }
-  const days = [...new Set(list.map(e=>e.d))];
-  const label = x => x===today ? `Сегодня, ${x}` : (x===fmt(addDays(TODAY,-1)) ? `Вчера, ${x}` : x);
-  $('#v-plans').innerHTML = days.map(day=>{
-    const inDay = list.filter(e=>e.d===day);
-    const cats = [...new Set(inDay.map(e=>e.cat))].sort();
-    return `<div class="day"><h3>${label(day)}</h3><div class="cats">${cats.map(c=>`<div class="catgrp"><div class="catname">${c}</div><div class="entries">${inDay.filter(e=>e.cat===c).map(e=>entryCard(e,e.i)).join('')}</div></div>`).join('')}</div></div>`;
+  const t = fmt(TODAY), people = teamVisible();
+  const dates = [...new Set([t, ...journal.map(e=>e.d)])].filter(inPeriod).sort((a,b)=>d(b)-d(a));
+  let rows = 0;
+  const html = dates.map(day=>{
+    const isToday = day===t;
+    const list = people.map(m=>({
+      m,
+      plan: journal.find(e=>e.t==='plan' && e.d===day && e.who===m.name),
+      rep: journal.find(e=>e.t==='report' && e.d===day && e.who===m.name),
+    })).filter(r=>{
+      if (PSTATE.missing) return isToday && !r.plan;
+      if (PSTATE.unheard) return r.rep && !heard.has(rid(r.rep));
+      if (PSTATE.type==='plan' && !r.plan && !isToday) return false;
+      if (PSTATE.type==='report' && !r.rep && !isToday) return false;
+      if (!isToday && !r.plan && !r.rep) return false;
+      if (q){ const s = (r.m.name+' '+r.m.cat+' '+(r.plan?r.plan.text:'')+' '+(r.rep&&r.rep.tr?r.rep.tr:'')).toLowerCase(); if (!s.includes(q)) return false; }
+      return true;
+    }).sort((a,b)=>a.m.cat.localeCompare(b.m.cat) || a.m.name.localeCompare(b.m.name));
+    if (!list.length) return '';
+    rows += list.length;
+    const pc = list.filter(r=>r.plan).length, rc = list.filter(r=>r.rep).length;
+    const label = isToday ? `Сегодня, ${day}` : (day===fmt(addDays(TODAY,-1)) ? `Вчера, ${day}` : day);
+    return `<section class="day"><h3>${label} <span class="dmeta">планов ${pc} · отчётов ${rc}</span></h3>
+      <div class="prows${PSTATE.type!=='all' ? ' only-'+PSTATE.type : ''}">${list.map(r=>`<div class="prow">
+        <div class="pwho"><div class="ava">${initials(r.m.name)}</div><div class="e-who"><b>${r.m.name}</b><small><span class="chip">${r.m.cat}</span> ${r.m.junior?'младший → ':'→ '}${r.m.to}</small></div></div>
+        ${PSTATE.type!=='report' ? planCell(r.plan,isToday) : ''}
+        ${PSTATE.type!=='plan' ? repCell(r.rep,isToday) : ''}
+      </div>`).join('')}</div></section>`;
   }).join('');
-  $('#v-plans').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{ b.textContent = b.textContent==='▶' ? '❚❚' : '▶'; toast('Демо: в рабочей версии здесь играет голосовое из Telegram'); });
+  $('#cnt').textContent = `${rows} строк`;
+  $('#v-plans').innerHTML = html || '<div class="empty">Ничего не найдено. Сбросьте фильтр.</div>';
+  $('#v-plans').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{ heard.add(b.dataset.play); saveHeard(); toast('Демо: в рабочей версии здесь играет голосовое. Отмечено как прослушанное'); render(); });
 }
 
 const SUB = {orders:'Заказы Китай', stock:'Остатки в Украине', plans:'Планы и отчёты', notif:'Сообщения бота', how:'Как это работает'};
+const PH = {orders:'Товар, номер заказа, фабрика', stock:'Товар или артикул', plans:'Имя или текст плана/отчёта'};
 function tab(name){
   cur = name;
   tabs.forEach(n=>{ $('#v-'+n).hidden = n!==name; $('#t-'+n).setAttribute('aria-selected', n===name); });
@@ -657,6 +733,8 @@ function tab(name){
   $('#summary').hidden = !list; $('#tools').hidden = !list; $('#cnt').hidden = !list;
   $('#sub').textContent = SUB[name];
   $('#who').hidden = name!=='plans';
+  $('#ptools').hidden = name!=='plans';
+  $('#q').placeholder = PH[name] || 'Поиск';
   closeSheet(); window.scrollTo(0,0); render();
 }
 tabs.forEach(n=>$('#t-'+n).onclick=()=>tab(n));
@@ -667,6 +745,24 @@ $('#cat').onchange = e=>{cat=e.target.value; render();};
 $('#q').oninput = e=>{q=e.target.value.trim().toLowerCase(); render();};
 $('#who').innerHTML = '<option value="">Все сотрудники</option>' + TEAM.map(m=>`<option>${m.name}</option>`).join('');
 $('#who').onchange = e=>{who=e.target.value; render();};
+document.querySelectorAll('#ptools [data-type]').forEach(b=>b.onclick=()=>{ PSTATE.type=b.dataset.type; PSTATE.missing=false; if (b.dataset.type!=='report') PSTATE.unheard=false; syncPtools(); render(); });
+$('#period').onchange = e=>{ PSTATE.period=e.target.value; PSTATE.missing=false; render(); };
+$('#unheard').onchange = e=>{ PSTATE.unheard=e.target.checked; PSTATE.missing=false; if (PSTATE.unheard) PSTATE.type='report'; syncPtools(); render(); };
+
+/* Тема: авто (как в системе / Telegram) → светлая → тёмная. Выбор запоминается в этом браузере. */
+const THEMES = ['auto','light','dark'], TLABEL = {auto:'◐ Тема: авто', light:'☀ Светлая', dark:'☾ Тёмная'};
+let theme = (()=>{ try { return localStorage.getItem('cm-theme') || 'auto'; } catch(e){ return 'auto'; } })();
+if (!THEMES.includes(theme)) theme = 'auto';
+function applyTheme(){
+  const r = document.documentElement;
+  if (theme==='auto'){ if (window.__autoTheme) window.__autoTheme(); else r.removeAttribute('data-theme'); }
+  else r.setAttribute('data-theme', theme);
+  window.__themeChosen = theme!=='auto';
+  $('#theme-btn').textContent = TLABEL[theme];
+}
+window.__applyTheme = applyTheme;
+$('#theme-btn').onclick = ()=>{ theme = THEMES[(THEMES.indexOf(theme)+1)%THEMES.length]; try { localStorage.setItem('cm-theme', theme); } catch(e){} applyTheme(); };
+applyTheme();
 
 $('.demo').insertAdjacentHTML('beforeend', `<span>· доступ: ${ACCESS ? ACCESS.join(', ') : 'все категории'}</span>`);
 renderNotif(); renderHow(); render();
@@ -677,7 +773,10 @@ renderNotif(); renderHow(); render();
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg && tg.initData !== undefined) {
     tg.ready(); tg.expand();
-    if (tg.colorScheme) document.documentElement.setAttribute('data-theme', tg.colorScheme);
+    // "Auto" theme inside Telegram = Telegram's own light/dark. A manual choice in the app wins.
+    window.__autoTheme = function () { if (tg.colorScheme) document.documentElement.setAttribute('data-theme', tg.colorScheme); };
+    if (!window.__themeChosen) window.__autoTheme();
+    tg.onEvent('themeChanged', function () { if (!window.__themeChosen) window.__autoTheme(); });
     // Telegram Desktop / macOS / Web: fullscreen only by button (and Esc to exit). Phones: no button.
     var desktop = ['tdesktop', 'macos', 'weba', 'webk', 'web', 'unigram'].indexOf(tg.platform) !== -1;
     if (desktop && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0') && tg.requestFullscreen) {
@@ -690,7 +789,7 @@ renderNotif(); renderHow(); render();
       setLabel();
       tg.onEvent('fullscreenChanged', setLabel);
       tg.onEvent('fullscreenFailed', function () { fsBtn.hidden = true; });
-      var row = document.querySelector('.titlerow');
+      var row = document.querySelector('.hbtns') || document.querySelector('.titlerow');
       if (row) row.appendChild(fsBtn);
       document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;

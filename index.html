@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><title>Category Management</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one narrow phone column (Telegram Mini App), sticky header with summary, cards list, bottom sheet for detail, bottom tab bar */
+:root{
+  --bg:#F3F4F7; --surface:#FFFFFF; --surface-2:#EEF0F5; --fg:#151A26; --muted:#667089; --line:#DFE2EA;
+  --accent:#2B50D8; --accent-soft:#E3E9FC;
+  --late:#D23A3A; --late-soft:#FBE7E7; --risk:#C27A0E; --risk-soft:#FCF0DA; --ok:#1E8A55; --ok-soft:#E1F3E9; --done:#7A8296; --done-soft:#ECEEF2;
+  --f-head:"Onest","Inter",system-ui,sans-serif; --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --shadow:0 1px 2px rgba(21,26,38,.06),0 4px 14px rgba(21,26,38,.05);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F131C; --surface:#181D29; --surface-2:#212737; --fg:#E8EBF2; --muted:#98A1B7; --line:#2A3142;
+  --accent:#7D98FF; --accent-soft:#232E52;
+  --late:#FF6B6B; --late-soft:#3A1F24; --risk:#F0AE45; --risk-soft:#3A2E17; --ok:#4CCB8A; --ok-soft:#173327; --done:#9AA2B5; --done-soft:#252B38;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F131C; --surface:#181D29; --surface-2:#212737; --fg:#E8EBF2; --muted:#98A1B7; --line:#2A3142;
+  --accent:#7D98FF; --accent-soft:#232E52;
+  --late:#FF6B6B; --late-soft:#3A1F24; --risk:#F0AE45; --risk-soft:#3A2E17; --ok:#4CCB8A; --ok-soft:#173327; --done:#9AA2B5; --done-soft:#252B38;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:84px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding-block:12px 12px}
+.demo{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.demo b{background:var(--accent-soft);color:var(--accent);font-weight:600;padding:2px 8px;border-radius:99px;letter-spacing:.02em}
+.titlerow{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font-family:var(--f-head);font-size:22px;font-weight:700;margin:0;text-wrap:balance}
+h1 small{display:block;font-family:var(--f-body);font-size:12px;font-weight:500;color:var(--muted);margin-top:2px}
+.today{font-size:12px;color:var(--muted);white-space:nowrap}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.sum{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 10px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sum .n{font-family:var(--f-head);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.sum .l{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum.late .n{color:var(--late)} .sum.risk .n{color:var(--risk)} .sum.ok .n{color:var(--ok)} .sum.done .n{color:var(--done)}
+.sum[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.tools{display:flex;gap:8px;margin-top:10px}
+.tools input,.tools select{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:10px;padding:9px 11px;font:inherit}
+.tools select{flex:0 0 auto;max-width:42%}
+
+.list{display:flex;flex-direction:column;gap:10px;padding-block:14px}
+.card{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line);padding:12px 14px 12px 16px;text-align:left;width:100%;position:relative;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--stripe,transparent)}
+.card.late{--stripe:var(--late)} .card.risk{--stripe:var(--risk)}
+.c-head{display:flex;gap:12px;align-items:flex-start}
+.c-head > .c-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ph{width:52px;height:52px;border-radius:12px;background:linear-gradient(140deg,var(--accent-soft),var(--surface-2));display:grid;place-items:center;flex:0 0 auto;color:var(--accent)}
+.ph svg{width:28px;height:28px}
+.ph.lg{width:84px;height:84px;border-radius:16px}
+.ph.lg svg{width:44px;height:44px}
+.c-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.c-name{font-weight:600;font-size:15px;line-height:1.3;min-width:0}
+.c-meta{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:12px}
+.mono{font-family:var(--f-mono);font-size:12px}
+.pill{flex:0 0 auto;font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap;letter-spacing:.01em}
+.p-late{background:var(--late-soft);color:var(--late)} .p-risk{background:var(--risk-soft);color:var(--risk)} .p-ok{background:var(--ok-soft);color:var(--ok)} .p-done{background:var(--done-soft);color:var(--done)}
+.c-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;align-items:center;flex-wrap:wrap}
+.date b,.num{font-variant-numeric:tabular-nums}
+.c-comment{background:var(--surface-2);border-radius:10px;padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.c-comment small{color:var(--muted);font-size:11px}
+.stale{color:var(--risk);font-weight:600}
+.wait{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:6px 10px}
+.waitbox{background:var(--accent-soft);color:var(--fg);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.waitbox b{color:var(--accent)}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+
+/* stock coverage bar */
+.cov{display:flex;flex-direction:column;gap:4px}
+.bar{position:relative;height:8px;border-radius:8px;background:var(--surface-2);overflow:visible}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--fill)}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg);opacity:.55;border-radius:2px}
+.bar-l{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);gap:8px}
+.card.late .bar i{--fill:var(--late)} .card.risk .bar i{--fill:var(--risk)} .card.ok .bar i{--fill:var(--ok)} .card.done .bar i{--fill:var(--done)}
+.inc{font-size:12px;color:var(--fg)}
+.inc span{color:var(--muted)}
+.taken{font-size:12px;font-weight:600;color:var(--ok)}
+
+/* bottom sheet */
+.scrim{position:fixed;inset:0;background:rgba(10,13,20,.45);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:520px;margin:0 auto;background:var(--surface);border-radius:18px 18px 0 0;max-height:88vh;overflow:auto;padding-block:8px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.2)}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:4px auto 10px}
+.sheet h2{font-family:var(--f-head);font-size:19px;margin:4px 0 4px;text-wrap:balance}
+.s-head{display:flex;gap:14px;align-items:center;margin-top:6px}
+.s-head > div{min-width:0;flex:1}
+.phnote{font-size:11px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:12px 0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:500;min-width:0}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:14px 0 4px}
+.step{display:flex;flex-direction:column;gap:6px;font-size:10.5px;color:var(--muted);text-align:center}
+.step i{height:6px;border-radius:6px;background:var(--line);display:block}
+.step.on i{background:var(--accent)} .step.on{color:var(--fg)}
+.step.bad i{background:var(--late)}
+.alert{border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.alert.late{background:var(--late-soft)} .alert.risk{background:var(--risk-soft)} .alert.ok{background:var(--ok-soft)} .alert.done{background:var(--done-soft)}
+.alert b{font-weight:600}
+h3{font-family:var(--f-head);font-size:14px;margin:18px 0 8px;letter-spacing:.01em}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.tl li{display:grid;grid-template-columns:14px 1fr;gap:10px;padding-bottom:12px;position:relative}
+.tl li::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot,var(--muted));margin-top:4px}
+.tl li::after{content:"";position:absolute;left:4.5px;top:16px;bottom:0;width:1px;background:var(--line)}
+.tl li:last-child::after{display:none}
+.tl li > div{min-width:0}
+.tl .who{font-size:12px;color:var(--muted)} .tl .txt{font-size:13px}
+.tl li.cn{--dot:var(--accent)} .tl li.ua{--dot:var(--risk)} .tl li.sys{--dot:var(--late)}
+.actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.btn{border:0;border-radius:12px;padding:12px;font-weight:600;background:var(--accent);color:#fff}
+.btn.sec{background:var(--surface-2);color:var(--fg)}
+.btn.demo{background:transparent;color:var(--muted);border:1px dashed var(--line);font-weight:500}
+
+/* notifications */
+.chat{display:flex;flex-direction:column;gap:12px;padding-block:14px}
+.msg{background:var(--surface);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:10px 12px;max-width:94%;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.msg .h{font-weight:600} .msg .t{font-size:11px;color:var(--muted);align-self:flex-end}
+.msg .kb{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.msg .kb button{flex:1 1 auto;text-align:center;font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-soft);border:0;border-radius:8px;padding:8px}
+.msg .kb button:hover{filter:brightness(.96)}
+.msg .res{font-size:12px;font-weight:600;color:var(--ok)}
+.msg.read{opacity:.6}
+.who-to{font-size:11px;color:var(--muted)}
+.howto{padding-block:14px;display:flex;flex-direction:column;gap:12px}
+.howto section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.howto h4{font-family:var(--f-head);margin:0 0 6px;font-size:15px}
+.howto p,.howto ol{margin:0;color:var(--fg)} .howto ol{padding-left:18px;display:flex;flex-direction:column;gap:4px}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs button{background:none;border:0;padding:10px 2px 12px;font-size:11.5px;color:var(--muted);font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.tabs button[aria-selected="true"]{color:var(--accent)}
+nav.tabs svg{width:22px;height:22px}
+.badge{background:var(--late);color:#fff;font-size:10px;border-radius:99px;padding:0 6px;margin-left:3px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:13px;z-index:30;max-width:90vw}
+@media (max-width:380px){.sum .n{font-size:18px}.sum{padding:7px 8px}.ph{width:44px;height:44px}.ph svg{width:24px;height:24px}}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+
+<div class="app">
+  <header class="top wrap">
+    <div class="demo"><b>ПРОТОТИП</b> данные выдуманы, сегодня условно 12.12.2026</div>
+    <div class="titlerow"><h1>Category Management<small id="sub">Заказы Китай</small></h1><span class="today" id="cnt"></span></div>
+    <div class="summary" id="summary"></div>
+    <div class="tools" id="tools">
+      <input id="q" type="search" placeholder="Товар, номер, фабрика" aria-label="Поиск">
+      <select id="cat" aria-label="Категория"></select>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="v-orders" class="list"></div>
+    <div id="v-stock" class="list" hidden></div>
+    <div id="v-notif" class="chat" hidden></div>
+    <div id="v-how" class="howto" hidden></div>
+  </main>
+</div>
+
+<nav class="tabs"><div class="in" role="tablist">
+  <button role="tab" id="t-orders" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Заказы</button>
+  <button role="tab" id="t-stock" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Остатки<span class="badge" id="sb"></span></span></button>
+  <button role="tab" id="t-notif" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Уведомления<span class="badge" id="nb"></span></span></button>
+  <button role="tab" id="t-how" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Справка</button>
+</div></nav>
+
+<div id="scrim" class="scrim" hidden></div>
+<div id="sheet" class="sheet wrap" hidden role="dialog" aria-modal="true"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+const TODAY = new Date(2026,11,12);
+const d = s => { const [dd,mm] = s.split('.').map(Number); return new Date(mm<6?2027:2026, mm-1, dd); };
+const fmt = dt => String(dt.getDate()).padStart(2,'0')+'.'+String(dt.getMonth()+1).padStart(2,'0');
+const days = (a,b) => Math.round((a-b)/86400000);
+const addDays = (dt,n) => { const x = new Date(dt); x.setDate(x.getDate()+n); return x; };
+const n0 = n => n.toLocaleString('ru-RU');
+
+/* Условные сроки (в рабочей версии настраиваются по категориям) */
+const PROD = 30, SHIP = 35, CNY = 20, LEAD = PROD+SHIP+CNY, BUFFER = 30;
+
+/* Иконки вместо фото (в рабочей версии фото из карточки номенклатуры 1С) */
+const IC = {
+  cable:'<path d="M7 3v5M5 3h4v5H5zM17 21v-5M15 21h4v-5h-4z"/><path d="M7 8v3a4 4 0 0 0 4 4h2a4 4 0 0 1 4 4v-3"/>',
+  powerbank:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M12.5 7.5l-2 4h3l-2 4"/>',
+  charger:'<rect x="6" y="9" width="12" height="11" rx="2.5"/><path d="M9.5 9V4.5M14.5 9V4.5M12 13v3"/>',
+  headphones:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.5"/>',
+  tws:'<path d="M7 5a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3M7 14v6"/><path d="M17 5a3 3 0 0 0-3 3v3a3 3 0 0 0 3 3M17 14v6"/>',
+  mouse:'<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 3v6"/>',
+  keyboard:'<rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M6 10.5h1M9.5 10.5h1M13 10.5h1M16.5 10.5h1M7 13.8h10"/>',
+  case:'<rect x="7" y="2.5" width="10" height="19" rx="3"/><rect x="9" y="4.5" width="3.5" height="3.5" rx="1"/>',
+  glass:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9 7l4-3M9 12l7-6M10 17l6-5"/>',
+  film:'<rect x="4" y="5" width="12" height="16" rx="1.5"/><path d="M8 5V3h12v16h-4"/>',
+  lamp:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>',
+  car:'<rect x="9" y="3" width="6" height="9" rx="1.5"/><path d="M10 12l-1.5 9h7L14 12M11 6.5h2"/>',
+  station:'<rect x="3" y="16" width="18" height="5" rx="2"/><rect x="5" y="4" width="7" height="12" rx="1.5"/><circle cx="16.5" cy="12" r="2.5"/>',
+};
+const ph = (ic,lg) => `<div class="ph${lg?' lg':''}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[ic]}</svg></div>`;
+
+const STEPS = ['Размещён','Производство','Инспекция','Готов','Отгружен'];
+const STAGE = {placed:0, production:1, inspection:2, ready:3, shipped:4, problem:1};
+
+const orders = [
+ {id:'ЗП-001198',ic:'powerbank',name:'Магнитный повербанк 10000 мАч 20W',cat:'Powerbanks',qty:2000,factory:'Фабрика PB-07 · Дунгуань',km:'КМ Powerbanks',cn:'Panda',plan:'08.12',status:'problem',
+  log:[['20.10','ua','КМ Powerbanks','Заказ размещён'],['18.11','cn','Panda','Производство идёт, корпуса готовы'],['09.12','cn','Panda','Партия ячеек не прошла проверку ёмкости (≈8600 мАч вместо 10000). Фабрика ждёт замену ячеек, новая дата 19.12'],['10.12','sys','Бот','Просрочка 2 дня, уведомлён КМ Powerbanks'],['11.12','ua','КМ Powerbanks','Запросил у Китая в вичате подтверждение новой даты. Бот следит за заказом в 1С'],['12.12','sys','Бот','Прошло 24 ч, в 1С изменений нет. Напоминание КМ Powerbanks']], waiting:'11.12'},
+ {id:'ЗП-001229',ic:'lamp',name:'LED-ночник с датчиком движения',cat:'Home',qty:2500,factory:'Фабрика HM-03 · Чжуншань',km:'КМ Home',cn:'Marvin',plan:'09.12',status:'production',
+  log:[['25.10','ua','КМ Home','Заказ размещён'],['01.12','cn','Marvin','Сборка 60%'],['10.12','sys','Бот','Просрочка 1 день, уведомлён КМ Home'],['10.12','ua','КМ Home','Запросил у Китая в вичате актуальную дату. Бот следит за заказом в 1С']], waiting:'10.12'},
+ {id:'ЗП-001231',ic:'cable',name:'Кабель Type-C → Type-C 60W, 1 м',cat:'Cables',qty:5000,factory:'Фабрика CB-12 · Шэньчжэнь',km:'КМ Cables',cn:'Marvin',plan:'11.12',status:'production',
+  log:[['28.10','ua','КМ Cables','Заказ размещён'],['05.12','cn','Marvin','Ждём оплётку от поставщика, возможна задержка 3–4 дня'],['12.12','sys','Бот','Просрочка 1 день, уведомлён КМ Cables']]},
+ {id:'ЗП-001236',ic:'cable',name:'Кабель USB-C → Lightning 27W',cat:'Cables',qty:4000,factory:'Фабрика CB-12 · Шэньчжэнь',km:'КМ Cables',cn:'Marvin',plan:'12.12',status:'production',
+  log:[['30.10','ua','КМ Cables','Заказ размещён'],['11.12','cn','Marvin','Производство завершено, отгрузка завтра']]},
+ {id:'ЗП-001239',ic:'mouse',name:'Игровая мышь 6400 DPI, RGB',cat:'Gaming',qty:2000,factory:'Фабрика GM-21 · Дунгуань',km:'КМ Gaming',cn:'Panda',plan:'13.12',status:'production',
+  log:[['01.11','ua','КМ Gaming','Заказ размещён'],['02.12','cn','Panda','Упаковка на печати']]},
+ {id:'ЗП-001244',ic:'charger',name:'СЗУ GaN 65W, 2×USB-C + USB-A',cat:'Charge',qty:3000,factory:'Фабрика CH-05 · Шэньчжэнь',km:'КМ Charge',cn:'Marvin',plan:'14.12',status:'production',
+  log:[['05.11','ua','КМ Charge','Заказ размещён'],['10.12','cn','Marvin','Сборка 70%, старение (burn-in) с 13.12']]},
+ {id:'ЗП-001212',ic:'film',name:'Гидрогелевая плёнка для плоттера, 50 шт/уп',cat:'Plotter',qty:50000,factory:'Фабрика PL-02 · Гуанчжоу',km:'КМ Plotter',cn:'Panda',plan:'10.12',status:'inspection',
+  log:[['15.10','ua','КМ Plotter','Заказ размещён'],['09.12','cn','Panda','Производство завершено'],['11.12','cn','Panda','Инспекция 13.12, отчёт пришлём сразу']]},
+ {id:'ЗП-001247',ic:'keyboard',name:'Механическая клавиатура 87 клавиш',cat:'Gaming',qty:1000,factory:'Фабрика GM-09 · Дунгуань',km:'КМ Gaming',cn:'Panda',plan:'18.12',status:'production',
+  log:[['10.11','ua','КМ Gaming','Заказ размещён'],['08.12','cn','Panda','Свичи получены, сборка с 10.12']]},
+ {id:'ЗП-001250',ic:'tws',name:'TWS-наушники с ANC',cat:'Audio',qty:1500,factory:'Фабрика AU-14 · Шэньчжэнь',km:'КМ Audio',cn:'Marvin',plan:'20.12',status:'production',
+  log:[['12.11','ua','КМ Audio','Заказ размещён'],['09.12','cn','Marvin','Платы смонтированы, идёт сборка']]},
+ {id:'ЗП-001260',ic:'case',name:'Чехол iPhone 17 Pro с MagSafe',cat:'Aesthetics',qty:8000,factory:'Фабрика AE-30 · Шэньчжэнь',km:'КМ Aesthetics',cn:'Panda',plan:'22.12',status:'placed',
+  log:[['08.12','ua','КМ Aesthetics','Заказ размещён'],['10.12','cn','Panda','Фабрика подтвердила, старт производства 14.12']]},
+ {id:'ЗП-001255',ic:'station',name:'Зарядная станция 3-в-1, 15W',cat:'Charge',qty:1200,factory:'Фабрика CH-11 · Дунгуань',km:'КМ Charge',cn:'Marvin',plan:'27.12',status:'placed',
+  log:[['06.12','ua','КМ Charge','Заказ размещён']]},
+ {id:'ЗП-001205',ic:'car',name:'Автомобильное ЗУ 45W, USB-C',cat:'Auto',qty:3000,factory:'Фабрика AT-04 · Шэньчжэнь',km:'КМ Auto',cn:'Marvin',plan:'05.12',status:'shipped',
+  log:[['10.10','ua','КМ Auto','Заказ размещён'],['04.12','cn','Marvin','Инспекция пройдена'],['06.12','cn','Marvin','Отгружено, трек передан логистике']]},
+];
+
+/* Остатки: stock = остаток на складах в Украине, week = средние продажи в неделю за 8 недель */
+const skus = [
+ {id:'PB-5M20',ic:'powerbank',name:'Магнитный повербанк 5000 мАч 20W',cat:'Powerbanks',km:'КМ Powerbanks',stock:140,week:160,transit:[],prod:[]},
+ {id:'CB-CC60',ic:'cable',name:'Кабель Type-C → Type-C 60W, 1 м',cat:'Cables',km:'КМ Cables',stock:900,week:450,transit:[],prod:[{qty:5000,ready:'11.12',order:'ЗП-001231'}]},
+ {id:'HM-LED1',ic:'lamp',name:'LED-ночник с датчиком движения',cat:'Home',km:'КМ Home',stock:60,week:45,transit:[],prod:[{qty:2500,ready:'09.12',order:'ЗП-001229'}]},
+ {id:'AE-16PMS',ic:'case',name:'Чехол iPhone 16 Pro с MagSafe',cat:'Aesthetics',km:'КМ Aesthetics',stock:2000,week:140,transit:[],prod:[]},
+ {id:'PL-HG50',ic:'film',name:'Гидрогелевая плёнка для плоттера, 50 шт/уп',cat:'Plotter',km:'КМ Plotter',stock:30000,week:6000,transit:[],prod:[{qty:50000,ready:'10.12',order:'ЗП-001212'}]},
+ {id:'CH-GAN65',ic:'charger',name:'СЗУ GaN 65W, 2×USB-C + USB-A',cat:'Charge',km:'КМ Charge',stock:1200,week:150,transit:[],prod:[{qty:3000,ready:'14.12',order:'ЗП-001244'}]},
+ {id:'GM-M64',ic:'mouse',name:'Игровая мышь 6400 DPI, RGB',cat:'Gaming',km:'КМ Gaming',stock:420,week:70,transit:[],prod:[{qty:2000,ready:'13.12',order:'ЗП-001239'}]},
+ {id:'CB-CL27',ic:'cable',name:'Кабель USB-C → Lightning 27W',cat:'Cables',km:'КМ Cables',stock:2600,week:300,transit:[{qty:1500,eta:'28.12'}],prod:[{qty:4000,ready:'12.12',order:'ЗП-001236'}]},
+ {id:'AU-TWSA',ic:'tws',name:'TWS-наушники с ANC',cat:'Audio',km:'КМ Audio',stock:380,week:60,transit:[],prod:[{qty:1500,ready:'20.12',order:'ЗП-001250'}]},
+ {id:'AT-C45',ic:'car',name:'Автомобильное ЗУ 45W, USB-C',cat:'Auto',km:'КМ Auto',stock:2800,week:200,transit:[{qty:3000,eta:'10.01'}],prod:[]},
+ {id:'GM-H71',ic:'headphones',name:'Игровые наушники 7.1',cat:'Gaming',km:'КМ Gaming',stock:60,week:30,transit:[{qty:500,eta:'20.12'}],prod:[]},
+ {id:'AE-G16',ic:'glass',name:'Защитное стекло iPhone 16',cat:'Aesthetics',km:'КМ Aesthetics',stock:9000,week:250,transit:[],prod:[]},
+];
+
+const STATUS_TXT = {placed:'Размещён',production:'Производство',inspection:'Инспекция',ready:'Готов к отгрузке',shipped:'Отгружен',problem:'Проблема'};
+function plural(n,a,b,c){n=Math.abs(n)%100;const m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c}
+const dn = n => `${n} ${plural(n,'день','дня','дней')}`;
+
+function health(o){
+  const plan = d(o.plan), diff = days(TODAY, plan);
+  const finished = ['inspection','ready','shipped'].includes(o.status);
+  const last = o.log.filter(l=>l[1]==='cn').slice(-1)[0];
+  const stale = last ? days(TODAY, d(last[0])) : 99;
+  if (o.status==='shipped') return {k:'done', label:'Отгружен', stale};
+  if (!finished && diff>0) return {k:'late', label:`Просрочка ${dn(diff)}`, stale};
+  if (o.status==='problem') return {k:'late', label:'Проблема', stale};
+  if (!finished && diff>=-3) return {k:'risk', label: diff===0?'Срок сегодня':`Срок через ${dn(-diff)}`, stale};
+  if (!finished && stale>=7) return {k:'risk', label:'Нет обновлений', stale};
+  return {k:'ok', label: finished?STATUS_TXT[o.status]:'В графике', stale};
+}
+
+function stockState(s){
+  const daily = s.week/7, daysLeft = Math.floor(s.stock/daily), out = addDays(TODAY, daysLeft);
+  const arrivals = [
+    ...s.transit.map(t=>({qty:t.qty, date:d(t.eta), src:'в транзите'})),
+    ...s.prod.map(p=>{ const r = d(p.ready); return {qty:p.qty, date:addDays(r>TODAY?r:TODAY, SHIP), src:p.order}; })
+  ].sort((a,b)=>a.date-b.date);
+  const incoming = arrivals.reduce((a,x)=>a+x.qty,0);
+  const totalDays = Math.floor((s.stock+incoming)/daily);
+  const next = arrivals[0];
+  const rec = Math.max(0, Math.ceil((daily*(LEAD+60) - (s.stock+incoming))/100)*100);
+  let k, label, note;
+  if (!next && daysLeft < LEAD){ k='late'; label=`Закончится через ${dn(daysLeft)}`; note=`Ничего не едет. Новый заказ придёт примерно через ${dn(LEAD)}, дефицит около ${dn(LEAD-daysLeft)}.`; }
+  else if (next && next.date > out){ const gap = days(next.date,out); k='late'; label=`Дефицит ~${dn(gap)}`; note=`Остаток закончится ~${fmt(out)}, а ближайшая партия придёт ~${fmt(next.date)}. Без товара около ${dn(gap)}.`; }
+  else if (totalDays < LEAD+BUFFER){ const by = totalDays-LEAD; k='risk'; label = by<=0?'Пора заказывать':`Заказать до ${fmt(addDays(TODAY,by))}`; note=`С учётом всего, что едет, товара хватит на ${dn(totalDays)}. Новый заказ едет ~${dn(LEAD)}, поэтому его нужно разместить ${by<=0?'уже сейчас':'до '+fmt(addDays(TODAY,by))}.`; }
+  else if (!next && daysLeft > 180){ k='done'; label='Залежался'; note=`Запаса хватит на ${dn(daysLeft)}. Новый заказ сейчас не нужен, можно подумать об акции.`; }
+  else { k='ok'; label='Хватает'; note=`С учётом поставок товара хватит на ${dn(totalDays)}.`; }
+  return {k,label,note,daily,daysLeft,out,arrivals,incoming,totalDays,next,rec};
+}
+
+const tabs = ['orders','stock','notif','how'];
+let cur = 'orders', q = '', cat = '';
+const filters = {orders:'all', stock:'all'};
+const $ = s => document.querySelector(s);
+
+function renderSummary(){
+  if (cur!=='orders' && cur!=='stock') return;
+  const c = {late:0,risk:0,ok:0,done:0};
+  const items = cur==='orders'
+    ? (orders.forEach(o=>c[health(o).k]++), [['late','Просрочено'],['risk','Под риском'],['ok','В норме'],['done','Отгружено']])
+    : (skus.forEach(s=>c[stockState(s).k]++), [['late','Заканчиваются'],['risk','Пора заказать'],['ok','Хватает'],['done','Залежались']]);
+  const f = filters[cur];
+  $('#summary').innerHTML = items.map(([k,l])=>`<button class="sum ${k}" data-f="${k}" aria-pressed="${f===k}"><span class="n">${c[k]}</span><span class="l">${l}</span></button>`).join('');
+  $('#summary').querySelectorAll('button').forEach(b=>b.onclick=()=>{filters[cur] = filters[cur]===b.dataset.f?'all':b.dataset.f; render();});
+}
+function badges(){
+  const late = orders.filter(o=>health(o).k==='late').length;
+  const sl = skus.filter(s=>stockState(s).k==='late' && !s.taken).length;
+  const un = notifs.filter(m=>!m[7]).length;
+  $('#nb').textContent = un; $('#nb').hidden = !un;
+  $('#sb').textContent = sl; $('#sb').hidden = !sl;
+}
+function match(text, c){ if (cat && c!==cat) return false; if (q && !text.toLowerCase().includes(q)) return false; return true; }
+
+function renderList(){
+  const rank = {late:0,risk:1,ok:2,done:3};
+  const list = orders.filter(o=>{ const h=health(o); if (filters.orders!=='all' && h.k!==filters.orders) return false; return match(o.id+' '+o.name+' '+o.factory+' '+o.cat, o.cat); })
+    .sort((a,b)=>rank[health(a).k]-rank[health(b).k] || d(a.plan)-d(b.plan));
+  $('#cnt').textContent = `${list.length} из ${orders.length}`;
+  if (!list.length){ $('#v-orders').innerHTML = '<div class="empty">Ничего не найдено. Сбросьте фильтр.</div>'; return; }
+  $('#v-orders').innerHTML = list.map(o=>{
+    const h = health(o); const last = o.log.filter(l=>l[1]==='cn').slice(-1)[0];
+    return `<button class="card ${h.k}" data-id="${o.id}">
+      <div class="c-head">${ph(o.ic)}<div class="c-main">
+        <div class="c-top"><div class="c-name">${o.name}</div><span class="pill p-${h.k}">${h.label}</span></div>
+        <div class="c-meta"><span class="mono">${o.id}</span><span>${o.cat}</span><span>${n0(o.qty)} шт</span></div>
+      </div></div>
+      <div class="c-row"><span class="date">План: <b>${o.plan}</b> · ${STATUS_TXT[o.status]}</span><span style="color:var(--muted)">${o.km}</span></div>
+      ${o.waiting?`<div class="wait">⏳ Ждём Китай с ${o.waiting}, бот следит за 1С</div>`:''}
+      ${last?`<div class="c-comment"><small>Китай · ${last[2]} · ${last[0]}${h.stale>=7&&h.k!=='done'?` · <span class="stale">${h.stale} дн. без обновлений</span>`:''}</small>${last[3]}</div>`:''}
+    </button>`;}).join('');
+  $('#v-orders').querySelectorAll('.card').forEach(c=>c.onclick=()=>openSheet(c.dataset.id));
+}
+
+function covBar(st){
+  const MAX = 180, w = Math.min(st.daysLeft/MAX,1)*100, m = LEAD/MAX*100;
+  return `<div class="cov"><div class="bar"><i style="width:${Math.max(w,2)}%"></i><u style="left:${m}%" title="Срок нового заказа"></u></div>
+    <div class="bar-l"><span>Хватит на <b class="num">${dn(st.daysLeft)}</b> (до ${fmt(st.out)})</span><span>| новый заказ ~${LEAD} дн</span></div></div>`;
+}
+function incLine(st){
+  if (!st.arrivals.length) return `<div class="inc"><span>Едет:</span> ничего (ни транзита, ни производства)</div>`;
+  return st.arrivals.map(a=>`<div class="inc"><span>${a.src==='в транзите'?'В транзите':'Производство '+a.src}:</span> ${n0(a.qty)} шт, придёт ~${fmt(a.date)}</div>`).join('');
+}
+function renderStock(){
+  const rank = {late:0,risk:1,done:2,ok:3};
+  const list = skus.filter(s=>{ const st=stockState(s); if (filters.stock!=='all' && st.k!==filters.stock) return false; return match(s.id+' '+s.name+' '+s.cat, s.cat); })
+    .sort((a,b)=>rank[stockState(a).k]-rank[stockState(b).k] || stockState(a).daysLeft-stockState(b).daysLeft);
+  $('#cnt').textContent = `${list.length} из ${skus.length}`;
+  if (!list.length){ $('#v-stock').innerHTML = '<div class="empty">Ничего не найдено. Сбросьте фильтр.</div>'; return; }
+  $('#v-stock').innerHTML = list.map(s=>{
+    const st = stockState(s);
+    return `<button class="card ${st.k}" data-id="${s.id}">
+      <div class="c-head">${ph(s.ic)}<div class="c-main">
+        <div class="c-top"><div class="c-name">${s.name}</div><span class="pill p-${st.k}">${st.label}</span></div>
+        <div class="c-meta"><span class="mono">${s.id}</span><span>${s.cat}</span><span>${s.km}</span></div>
+      </div></div>
+      <div class="c-row"><span>Остаток UA: <b class="num">${n0(s.stock)} шт</b></span><span style="color:var(--muted)">продажи ~${n0(s.week)} шт/нед</span></div>
+      ${covBar(st)}
+      ${incLine(st)}
+      ${s.taken?`<div class="taken">✓ В работе у КМ с ${s.taken}</div>`:''}
+    </button>`;}).join('');
+  $('#v-stock').querySelectorAll('.card').forEach(c=>c.onclick=()=>openSku(c.dataset.id));
+}
+function render(){ renderSummary(); if (cur==='orders') renderList(); if (cur==='stock') renderStock(); badges(); }
+
+function showSheet(html){ $('#sheet').innerHTML = html; $('#scrim').hidden = false; $('#sheet').hidden = false; $('#a-close').onclick = closeSheet; }
+function openSheet(id){
+  const o = orders.find(x=>x.id===id), h = health(o), st = STAGE[o.status];
+  const sku = skus.find(s=>s.prod.some(p=>p.order===o.id));
+  showSheet(`<div class="grab"></div>
+    <div class="s-head">${ph(o.ic,true)}<div>
+      <div class="c-top"><span class="mono" style="color:var(--muted)">${o.id} · ${o.cat}</span><span class="pill p-${h.k}">${h.label}</span></div>
+      <h2>${o.name}</h2><div class="phnote">Фото подтянется из карточки товара в 1С</div></div></div>
+    <div class="steps">${STEPS.map((s,i)=>`<div class="step ${i<=st?'on':''} ${o.status==='problem'&&i===1?'bad':''}"><i></i>${s}</div>`).join('')}</div>
+    <dl class="kv">
+      <dt>Фабрика</dt><dd>${o.factory}</dd>
+      <dt>Количество</dt><dd>${n0(o.qty)} шт</dd>
+      <dt>Плановая дата</dt><dd>${o.plan}.2026 (из 1С)</dd>
+      <dt>Ответственный UA</dt><dd>${o.km}</dd>
+      <dt>Ответственный CN</dt><dd>${o.cn}</dd>
+      ${sku?`<dt>Остаток в UA</dt><dd>${n0(sku.stock)} шт, хватит на ${dn(stockState(sku).daysLeft)}</dd>`:''}
+    </dl>
+    <h3>История</h3>
+    <ul class="tl">${o.log.slice().reverse().map(l=>`<li class="${l[1]}"><div><div class="who">${l[0]} · ${l[2]}</div><div class="txt">${l[3]}</div></div></li>`).join('')}</ul>
+    <div class="actions">
+      ${h.k==='done'?'':(o.waiting
+        ? `<div class="waitbox"><b>⏳ Ждём обновление от Китая с ${o.waiting}</b>Как только в 1С изменится дата, статус или комментарий, бот пришлёт уведомление и обновит карточку.</div>
+           <button class="btn demo" id="a-sim">Демо: Китай обновил данные в 1С</button>`
+        : `<button class="btn" id="a-ask">Я запросил у Китая</button>`)
+        + `<button class="btn sec" id="a-esc">Сообщить руководителю</button>`}
+      ${sku?`<button class="btn sec" id="a-sku">Открыть остатки этого товара</button>`:''}
+      <button class="btn sec" id="a-close">Закрыть</button>
+    </div>`);
+  const ask = $('#a-ask'); if (ask) ask.onclick = ()=>{ o.waiting = fmt(TODAY); o.log.push([fmt(TODAY),'ua',o.km,'Запросил у Китая в вичате статус и причину задержки. Бот следит за заказом в 1С']); toast('Отмечено. Бот следит за изменениями в 1С'); openSheet(id); render(); };
+  const sim = $('#a-sim'); if (sim) sim.onclick = ()=>simulateUpdate(o);
+  const esc = $('#a-esc'); if (esc) esc.onclick = ()=>{ o.log.push([fmt(TODAY),'sys','Бот','Руководитель направления уведомлён']); toast('Руководитель уведомлён (демо)'); openSheet(id); };
+  const sk = $('#a-sku'); if (sk) sk.onclick = ()=>{ tab('stock'); openSku(sku.id); };
+}
+function openSku(id){
+  const s = skus.find(x=>x.id===id), st = stockState(s);
+  const order = s.prod[0] && orders.find(o=>o.id===s.prod[0].order);
+  showSheet(`<div class="grab"></div>
+    <div class="s-head">${ph(s.ic,true)}<div>
+      <div class="c-top"><span class="mono" style="color:var(--muted)">${s.id} · ${s.cat}</span><span class="pill p-${st.k}">${st.label}</span></div>
+      <h2>${s.name}</h2><div class="phnote">Фото подтянется из карточки товара в 1С</div></div></div>
+    <div class="alert ${st.k}"><b>${st.label}</b>${st.note}</div>
+    <dl class="kv">
+      <dt>Остаток в Украине</dt><dd>${n0(s.stock)} шт</dd>
+      <dt>Продажи</dt><dd>~${n0(s.week)} шт/нед (среднее за 8 недель)</dd>
+      <dt>Хватит до</dt><dd>~${fmt(st.out)} (${dn(st.daysLeft)})</dd>
+      <dt>Едет всего</dt><dd>${st.incoming?n0(st.incoming)+' шт':'ничего'}</dd>
+      <dt>Новый заказ</dt><dd>~${LEAD} дн: ${PROD} производство + ${SHIP} доставка + ${CNY} китайский Новый год</dd>
+      ${st.k==='late'||st.k==='risk'?`<dt>Ориентир заказа</dt><dd>~${n0(st.rec)} шт (запас на ${LEAD+60} дн, решает КМ)</dd>`:''}
+      <dt>Ответственный</dt><dd>${s.km}</dd>
+    </dl>
+    <h3>Поставки</h3>${incLine(st)}
+    <div class="actions">
+      ${s.taken?`<div class="waitbox"><b>✓ В работе у КМ с ${s.taken}</b>Бот не будет напоминать 3 дня, потом спросит, что решили.</div>`:(st.k==='late'||st.k==='risk'?`<button class="btn" id="a-take">Беру в работу</button>`:'')}
+      ${order?`<button class="btn sec" id="a-ord">Открыть заказ ${order.id}</button>`:''}
+      <button class="btn sec" id="a-close">Закрыть</button>
+    </div>`);
+  const t = $('#a-take'); if (t) t.onclick = ()=>{ s.taken = fmt(TODAY); toast('Отмечено: товар в работе'); openSku(id); render(); };
+  const ob = $('#a-ord'); if (ob) ob.onclick = ()=>{ tab('orders'); openSheet(order.id); };
+}
+function simulateUpdate(o){
+  const old = o.plan, nd = d(o.plan); nd.setDate(Math.max(nd.getDate(), TODAY.getDate()) + 6); const np = fmt(nd);
+  const reason = o.status==='problem' ? 'New battery cells received, re-testing capacity' : 'Material delayed, production restarted';
+  o.plan = np; if (o.status==='problem') o.status = 'production';
+  o.log.push([fmt(TODAY),'cn',o.cn,`${reason}. New date ${np}`]);
+  o.log.push([fmt(TODAY),'sys','Бот',`В 1С изменилась дата ${old} → ${np}. КМ уведомлён, ожидание снято`]);
+  const waited = o.waiting; o.waiting = null;
+  notifs.unshift([o.km,'сейчас','✅ Китай обновил заказ',`${o.id} · ${o.name}<br>Дата: ${old} → <b>${np}</b><br>Комментарий Китая: «${reason}»<br>Ждали ответ с ${waited}`,['Открыть карточку','Всё ок'],true,o.id,null,null]);
+  renderNotif(); render(); openSheet(o.id);
+  toast('Китай обновил 1С, КМ получил уведомление');
+}
+function closeSheet(){ $('#scrim').hidden = true; $('#sheet').hidden = true; }
+$('#scrim').onclick = closeSheet;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
+
+let tt; function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(tt); tt=setTimeout(()=>el.hidden=true,2200); }
+
+/* [кому, время, заголовок, текст, кнопки, новое, заказ, результат, товар] */
+const notifs = [
+  ['КМ Powerbanks','09:00','📉 Товар заканчивается','Магнитный повербанк 5000 мАч 20W<br>Остаток в Украине: 140 шт, хватит на ~6 дней (продаётся ~160 шт/нед).<br>В транзите: нет. В производстве: нет.<br>Новый заказ придёт примерно через 85 дней (с учётом китайского Нового года).',['Беру в работу','Открыть товар'],false,null,null,'PB-5M20'],
+  ['КМ Cables','09:00','📉 Партия не успевает','Кабель Type-C → Type-C 60W<br>Остаток 900 шт закончится ~26.12, а партия из заказа ЗП-001231 придёт ~16.01. Без товара около 22 дней.<br><i>Можно попросить фабрику отгрузить часть партии раньше или отправить авиа.</i>',['Беру в работу','Открыть товар'],false,null,null,'CB-CC60'],
+  ['КМ Cables','09:00','⚠️ Просрочка 1 день','Заказ ЗП-001231 · Кабель Type-C → Type-C 60W, 1 м<br>Фабрика CB-12. План: 11.12<br>Последний комментарий Китая (05.12): «Ждём оплётку от поставщика, возможна задержка 3–4 дня»<br><i>Напиши китайцу в вичат и нажми «Я запросил у Китая».</i>',['Я запросил у Китая','Открыть карточку'],false,'ЗП-001231',null,null],
+  ['КМ Plotter','08:40','✅ Китай обновил заказ','ЗП-001212 · Гидрогелевая плёнка для плоттера<br>Статус: Производство → <b>Инспекция</b><br>Комментарий Китая: «Инспекция 13.12, отчёт пришлём сразу»',['Открыть карточку','Всё ок'],false,'ЗП-001212',null,null],
+  ['КМ Powerbanks','09:00','⏳ Ждём Китай уже 24 ч','ЗП-001198 · Магнитный повербанк 10000 мАч<br>Ты запросил обновление 11.12, в 1С пока изменений нет. Напомни китайцу.',['Напомнил','Сообщить руководителю'],false,'ЗП-001198',null,null],
+  ['КМ Gaming','09:00','🕓 Риск по сроку','ЗП-001239 · Игровая мышь 6400 DPI<br>План 13.12 (через 1 день). Китай не обновлял статус 10 дней.',['Я запросил у Китая','Открыть карточку'],false,'ЗП-001239',null,null],
+  ['Все КМ','чт 09:00','📦 Сводка по остаткам (вместо четвергового отчёта)','Заканчиваются: 3 · Пора заказывать: 2 · Залежались: 1<br>По каждому КМ отдельно — только его категории.',['Открыть остатки'],false,null,null,null],
+  ['Все КМ','10:00','Утренняя сводка по заказам','Просрочено: 3 · Под риском: 3 · Ждём ответ Китая: 2<br>Отгружено за неделю: 1',['Открыть список'],false,null,null,null],
+];
+function renderNotif(){
+  $('#v-notif').innerHTML = `<div class="who-to">Так бот пишет КМ в Telegram. Китай в Telegram ничего не получает, работает в вичате и 1С как раньше.</div>` + notifs.map((m,i)=>`<div class="msg${m[7]?' read':''}"${m[5]&&!m[7]?' style="border-color:var(--ok)"':''}><div class="who-to">Кому: ${m[0]}</div><div class="h">${m[2]}</div><div>${m[3]}</div>${m[7]?`<div class="res">✓ ${m[7]}</div>`:`<div class="kb">${m[4].map(k=>`<button data-i="${i}" data-a="${k}">${k}</button>`).join('')}</div>`}<div class="t">${m[1]}</div></div>`).join('');
+  badges();
+}
+$('#v-notif').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const m = notifs[+b.dataset.i], a = b.dataset.a;
+  const o = m[6] && orders.find(x=>x.id===m[6]), s = m[8] && skus.find(x=>x.id===m[8]);
+  if (a==='Открыть карточку'){ tab('orders'); openSheet(o.id); return; }
+  if (a==='Открыть товар'){ tab('stock'); openSku(s.id); return; }
+  if (a==='Открыть список'){ filters.orders='all'; tab('orders'); return; }
+  if (a==='Открыть остатки'){ filters.stock='all'; tab('stock'); return; }
+  if (a==='Я запросил у Китая'){
+    if (!o.waiting){ o.waiting = fmt(TODAY); o.log.push([fmt(TODAY),'ua',o.km,'Запросил у Китая в вичате статус и причину задержки. Бот следит за заказом в 1С']); }
+    m[7] = `Запрос отмечен ${fmt(TODAY)}. Бот следит за заказом в 1С`; toast('Отмечено. Бот следит за изменениями в 1С');
+  } else if (a==='Беру в работу'){
+    s.taken = fmt(TODAY); m[7] = `Взято в работу ${fmt(TODAY)}. Бот напомнит через 3 дня`; toast('Отмечено: товар в работе');
+  } else if (a==='Напомнил'){
+    o.log.push([fmt(TODAY),'ua',o.km,'Повторно напомнил Китаю в вичате']); m[7] = 'Напоминание отмечено, ждём обновление в 1С'; toast('Отмечено');
+  } else if (a==='Сообщить руководителю'){
+    o.log.push([fmt(TODAY),'sys','Бот','Руководитель направления уведомлён']); m[7] = 'Руководитель направления уведомлён'; toast('Руководитель уведомлён (демо)');
+  } else if (a==='Всё ок'){
+    m[7] = 'Прочитано'; toast('Отмечено как прочитанное');
+  }
+  renderNotif(); render();
+});
+
+function renderHow(){
+  $('#v-how').innerHTML = `
+  <section><h4>Откуда данные</h4><p>Всё читается из BAS / 1С «Управление торговлей» каждые 15–30 минут: заказы поставщикам, плановые даты, комментарии Китая, остатки по складам, продажи, товары в пути, фото из карточки товара. В 1С система ничего не пишет.</p></section>
+  <section><h4>Заказы: что считается проблемой</h4><ol><li><b>Просрочка</b>: плановая дата прошла, а товар ещё не готов.</li><li><b>Риск</b>: до даты 3 дня или меньше, либо Китай не обновлял статус 7+ дней.</li><li><b>Проблема</b>: Китай сам отметил проблему.</li></ol></section>
+  <section><h4>Заказы: как идёт работа</h4><ol><li>Утром бот присылает КМ его просрочки и риски.</li><li>КМ сам пишет китайцу в вичат и нажимает «Я запросил у Китая». На заказе появляется отметка «Ждём Китай».</li><li>Бот следит именно за этим заказом в 1С.</li><li>Как только в 1С меняется дата, статус или комментарий, бот присылает КМ «Китай обновил заказ» и обновляет карточку.</li><li>Если за 24 ч в 1С ничего не изменилось, бот напоминает КМ. Руководителя КМ подключает сам кнопкой.</li></ol></section>
+  <section><h4>Остатки: как бот считает</h4><ol><li><b>Хватит на N дней</b> = остаток в Украине ÷ средние продажи в день за 8 недель.</li><li>Бот смотрит, что едет: транзит и заказы в производстве (готовность + ${SHIP} дн доставки).</li><li><b>Заканчивается</b>: товар закончится раньше, чем придёт ближайшая партия, или ничего не едет, а новый заказ не успеет.</li><li><b>Пора заказывать</b>: с учётом всего, что едет, через месяц будет поздно размещать заказ.</li><li><b>Залежался</b>: запаса больше чем на 180 дней.</li><li>Срок нового заказа сейчас условно ${LEAD} дн: ${PROD} производство + ${SHIP} доставка + ${CNY} китайский Новый год. В рабочей версии настраивается по категориям.</li></ol></section>
+  <section><h4>Остатки: кто что получает</h4><ol><li>КМ получает уведомление в тот же день, когда товар попал в «Заканчивается», а не в четверг.</li><li>КМ нажимает «Беру в работу», и бот 3 дня не напоминает, потом спрашивает, что решили.</li><li>В четверг приходит сводка по остаткам каждому КМ только по его категориям.</li></ol></section>
+  <section><h4>Для китайской команды</h4><p>Ничего не меняется: Китай работает в вичате и вносит данные в 1С как раньше. Telegram им не нужен.</p></section>`;
+}
+
+const SUB = {orders:'Заказы Китай', stock:'Остатки в Украине', notif:'Уведомления бота', how:'Как это работает'};
+function tab(name){
+  cur = name;
+  tabs.forEach(n=>{ $('#v-'+n).hidden = n!==name; $('#t-'+n).setAttribute('aria-selected', n===name); });
+  const list = name==='orders'||name==='stock';
+  $('#summary').hidden = !list; $('#tools').hidden = !list; $('#cnt').hidden = !list;
+  $('#sub').textContent = SUB[name];
+  closeSheet(); window.scrollTo(0,0); render();
+}
+tabs.forEach(n=>$('#t-'+n).onclick=()=>tab(n));
+
+const cats = [...new Set([...orders,...skus].map(o=>o.cat))].sort();
+$('#cat').innerHTML = '<option value="">Все категории</option>' + cats.map(c=>`<option>${c}</option>`).join('');
+$('#cat').onchange = e=>{cat=e.target.value; render();};
+$('#q').oninput = e=>{q=e.target.value.trim().toLowerCase(); render();};
+
+renderNotif(); renderHow(); render();
+</script>
+
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.initData !== undefined) {
+    tg.ready(); tg.expand();
+    if (tg.colorScheme) document.documentElement.setAttribute('data-theme', tg.colorScheme);
+  }
+  var p = new URLSearchParams(location.search);
+  var o = p.get('order'), s = p.get('sku'), t = p.get('tab');
+  try {
+    if (o) { tab('orders'); openSheet('Р—Рџ-' + o); }
+    else if (s) { tab('stock'); openSku(s); }
+    else if (t) { tab(t); }
+  } catch (e) { console.error(e); }
+})();
+</script>
+</body>
+</html>

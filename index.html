@@ -228,6 +228,7 @@ const IC = {
   lamp:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>',
   car:'<rect x="9" y="3" width="6" height="9" rx="1.5"/><path d="M10 12l-1.5 9h7L14 12M11 6.5h2"/>',
   station:'<rect x="3" y="16" width="18" height="5" rx="2"/><rect x="5" y="4" width="7" height="12" rx="1.5"/><circle cx="16.5" cy="12" r="2.5"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>',
 };
 const ph = (ic,lg) => `<div class="ph${lg?' lg':''}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[ic]}</svg></div>`;
 
@@ -235,47 +236,59 @@ const STEPS = ['Размещён','Производство','Инспекция
 const STAGE = {placed:0, production:1, inspection:2, ready:3, shipped:4, problem:1};
 
 const orders = [
- {id:'ЗП-001198',ic:'powerbank',name:'Магнитный повербанк 10000 мАч 20W',cat:'Powerbanks',qty:2000,factory:'Фабрика PB-07 · Дунгуань',km:'КМ Powerbanks',cn:'Panda',plan:'08.12',status:'problem',
-  log:[['20.10','ua','КМ Powerbanks','Заказ размещён'],['18.11','cn','Panda','Производство идёт, корпуса готовы'],['09.12','cn','Panda','Партия ячеек не прошла проверку ёмкости (≈8600 мАч вместо 10000). Фабрика ждёт замену ячеек, новая дата 19.12'],['10.12','sys','Бот','Просрочка 2 дня, уведомлён КМ Powerbanks'],['11.12','ua','КМ Powerbanks','Запросил у Китая в вичате подтверждение новой даты. Бот следит за заказом в 1С'],['12.12','sys','Бот','Прошло 24 ч, в 1С изменений нет. Напоминание КМ Powerbanks']], waiting:'11.12'},
- {id:'ЗП-001229',ic:'lamp',name:'LED-ночник с датчиком движения',cat:'Home',qty:2500,factory:'Фабрика HM-03 · Чжуншань',km:'КМ Home',cn:'Marvin',plan:'09.12',status:'production',
-  log:[['25.10','ua','КМ Home','Заказ размещён'],['01.12','cn','Marvin','Сборка 60%'],['10.12','sys','Бот','Просрочка 1 день, уведомлён КМ Home'],['10.12','ua','КМ Home','Запросил у Китая в вичате актуальную дату. Бот следит за заказом в 1С']], waiting:'10.12'},
- {id:'ЗП-001231',ic:'cable',name:'Кабель Type-C → Type-C 60W, 1 м',cat:'Cables',qty:5000,factory:'Фабрика CB-12 · Шэньчжэнь',km:'КМ Cables',cn:'Marvin',plan:'11.12',status:'production',
-  log:[['28.10','ua','КМ Cables','Заказ размещён'],['05.12','cn','Marvin','Ждём оплётку от поставщика, возможна задержка 3–4 дня'],['12.12','sys','Бот','Просрочка 1 день, уведомлён КМ Cables']]},
- {id:'ЗП-001236',ic:'cable',name:'Кабель USB-C → Lightning 27W',cat:'Cables',qty:4000,factory:'Фабрика CB-12 · Шэньчжэнь',km:'КМ Cables',cn:'Marvin',plan:'12.12',status:'production',
-  log:[['30.10','ua','КМ Cables','Заказ размещён'],['11.12','cn','Marvin','Производство завершено, отгрузка завтра']]},
- {id:'ЗП-001239',ic:'mouse',name:'Игровая мышь 6400 DPI, RGB',cat:'Gaming',qty:2000,factory:'Фабрика GM-21 · Дунгуань',km:'КМ Gaming',cn:'Panda',plan:'13.12',status:'production',
+ {id:'ЗП-001198',ic:'powerbank',name:'Магнитный повербанк 10000 мАч 20W',cat:'tech_charge',qty:2000,factory:'Фабрика PB-07 · Дунгуань',km:'КМ Charge 1',cn:'Panda',plan:'08.12',status:'problem',
+  log:[['20.10','ua','КМ Charge 1','Заказ размещён'],['18.11','cn','Panda','Производство идёт, корпуса готовы'],['09.12','cn','Panda','Партия ячеек не прошла проверку ёмкости (≈8600 мАч вместо 10000). Фабрика ждёт замену ячеек, новая дата 19.12'],['10.12','sys','Бот','Просрочка 2 дня, уведомлён КМ Charge 1'],['11.12','ua','КМ Charge 1','Запросил у Китая в вичате подтверждение новой даты. Бот следит за заказом в 1С'],['12.12','sys','Бот','Прошло 24 ч, в 1С изменений нет. Напоминание КМ Charge 1']], waiting:'11.12'},
+ {id:'ЗП-001229',ic:'lamp',name:'LED-ночник с датчиком движения',cat:'tech_home_office',qty:2500,factory:'Фабрика HM-03 · Чжуншань',km:'КМ Home Office',cn:'Marvin',plan:'09.12',status:'production',
+  log:[['25.10','ua','КМ Home Office','Заказ размещён'],['01.12','cn','Marvin','Сборка 60%'],['10.12','sys','Бот','Просрочка 1 день, уведомлён КМ Home Office'],['10.12','ua','КМ Home Office','Запросил у Китая в вичате актуальную дату. Бот следит за заказом в 1С']], waiting:'10.12'},
+ {id:'ЗП-001231',ic:'cable',name:'Кабель Type-C → Type-C 60W, 1 м',cat:'tech_charge',qty:5000,factory:'Фабрика CB-12 · Шэньчжэнь',km:'КМ Charge 2',cn:'Marvin',plan:'11.12',status:'production',
+  log:[['28.10','ua','КМ Charge 2','Заказ размещён'],['05.12','cn','Marvin','Ждём оплётку от поставщика, возможна задержка 3–4 дня'],['12.12','sys','Бот','Просрочка 1 день, уведомлён КМ Charge 2']]},
+ {id:'ЗП-001236',ic:'cable',name:'Кабель USB-C → Lightning 27W',cat:'tech_charge',qty:4000,factory:'Фабрика CB-12 · Шэньчжэнь',km:'КМ Charge 2',cn:'Marvin',plan:'12.12',status:'production',
+  log:[['30.10','ua','КМ Charge 2','Заказ размещён'],['11.12','cn','Marvin','Производство завершено, отгрузка завтра']]},
+ {id:'ЗП-001239',ic:'mouse',name:'Игровая мышь 6400 DPI, RGB',cat:'tech_gaming',qty:2000,factory:'Фабрика GM-21 · Дунгуань',km:'КМ Gaming',cn:'Panda',plan:'13.12',status:'production',
   log:[['01.11','ua','КМ Gaming','Заказ размещён'],['02.12','cn','Panda','Упаковка на печати']]},
- {id:'ЗП-001244',ic:'charger',name:'СЗУ GaN 65W, 2×USB-C + USB-A',cat:'Charge',qty:3000,factory:'Фабрика CH-05 · Шэньчжэнь',km:'КМ Charge',cn:'Marvin',plan:'14.12',status:'production',
-  log:[['05.11','ua','КМ Charge','Заказ размещён'],['10.12','cn','Marvin','Сборка 70%, старение (burn-in) с 13.12']]},
- {id:'ЗП-001212',ic:'film',name:'Гидрогелевая плёнка для плоттера, 50 шт/уп',cat:'Plotter',qty:50000,factory:'Фабрика PL-02 · Гуанчжоу',km:'КМ Plotter',cn:'Panda',plan:'10.12',status:'inspection',
+ {id:'ЗП-001244',ic:'charger',name:'СЗУ GaN 65W, 2×USB-C + USB-A',cat:'tech_charge',qty:3000,factory:'Фабрика CH-05 · Шэньчжэнь',km:'КМ Charge 1',cn:'Marvin',plan:'14.12',status:'production',
+  log:[['05.11','ua','КМ Charge 1','Заказ размещён'],['10.12','cn','Marvin','Сборка 70%, старение (burn-in) с 13.12']]},
+ {id:'ЗП-001212',ic:'film',name:'Гидрогелевая плёнка для плоттера, 50 шт/уп',cat:'plotter',qty:50000,factory:'Фабрика PL-02 · Гуанчжоу',km:'КМ Plotter',cn:'Panda',plan:'10.12',status:'inspection',
   log:[['15.10','ua','КМ Plotter','Заказ размещён'],['09.12','cn','Panda','Производство завершено'],['11.12','cn','Panda','Инспекция 13.12, отчёт пришлём сразу']]},
- {id:'ЗП-001247',ic:'keyboard',name:'Механическая клавиатура 87 клавиш',cat:'Gaming',qty:1000,factory:'Фабрика GM-09 · Дунгуань',km:'КМ Gaming',cn:'Panda',plan:'18.12',status:'production',
+ {id:'ЗП-001247',ic:'keyboard',name:'Механическая клавиатура 87 клавиш',cat:'tech_gaming',qty:1000,factory:'Фабрика GM-09 · Дунгуань',km:'КМ Gaming',cn:'Panda',plan:'18.12',status:'production',
   log:[['10.11','ua','КМ Gaming','Заказ размещён'],['08.12','cn','Panda','Свичи получены, сборка с 10.12']]},
- {id:'ЗП-001250',ic:'tws',name:'TWS-наушники с ANC',cat:'Audio',qty:1500,factory:'Фабрика AU-14 · Шэньчжэнь',km:'КМ Audio',cn:'Marvin',plan:'20.12',status:'production',
+ {id:'ЗП-001250',ic:'tws',name:'TWS-наушники с ANC',cat:'tech_audio',qty:1500,factory:'Фабрика AU-14 · Шэньчжэнь',km:'КМ Audio',cn:'Marvin',plan:'20.12',status:'production',
   log:[['12.11','ua','КМ Audio','Заказ размещён'],['09.12','cn','Marvin','Платы смонтированы, идёт сборка']]},
- {id:'ЗП-001260',ic:'case',name:'Чехол iPhone 17 Pro с MagSafe',cat:'Aesthetics',qty:8000,factory:'Фабрика AE-30 · Шэньчжэнь',km:'КМ Aesthetics',cn:'Panda',plan:'22.12',status:'placed',
-  log:[['08.12','ua','КМ Aesthetics','Заказ размещён'],['10.12','cn','Panda','Фабрика подтвердила, старт производства 14.12']]},
- {id:'ЗП-001255',ic:'station',name:'Зарядная станция 3-в-1, 15W',cat:'Charge',qty:1200,factory:'Фабрика CH-11 · Дунгуань',km:'КМ Charge',cn:'Marvin',plan:'27.12',status:'placed',
-  log:[['06.12','ua','КМ Charge','Заказ размещён']]},
- {id:'ЗП-001205',ic:'car',name:'Автомобильное ЗУ 45W, USB-C',cat:'Auto',qty:3000,factory:'Фабрика AT-04 · Шэньчжэнь',km:'КМ Auto',cn:'Marvin',plan:'05.12',status:'shipped',
+ {id:'ЗП-001260',ic:'case',name:'Чехол iPhone 17 Pro с MagSafe',cat:'apple',qty:8000,factory:'Фабрика AE-30 · Шэньчжэнь',km:'КМ Apple',cn:'Panda',plan:'22.12',status:'placed',
+  log:[['08.12','ua','КМ Apple','Заказ размещён'],['10.12','cn','Panda','Фабрика подтвердила, старт производства 14.12']]},
+ {id:'ЗП-001255',ic:'station',name:'Зарядная станция 3-в-1, 15W',cat:'tech_charge',qty:1200,factory:'Фабрика CH-11 · Дунгуань',km:'КМ Charge 1',cn:'Marvin',plan:'27.12',status:'placed',
+  log:[['06.12','ua','КМ Charge 1','Заказ размещён']]},
+ {id:'ЗП-001205',ic:'car',name:'Автомобильное ЗУ 45W, USB-C',cat:'tech_auto',qty:3000,factory:'Фабрика AT-04 · Шэньчжэнь',km:'КМ Auto',cn:'Marvin',plan:'05.12',status:'shipped',
   log:[['10.10','ua','КМ Auto','Заказ размещён'],['04.12','cn','Marvin','Инспекция пройдена'],['06.12','cn','Marvin','Отгружено, трек передан логистике']]},
+ {id:'ЗП-001262',ic:'case',name:'Чехол Samsung Galaxy S26 Ultra, противоударный',cat:'android',qty:6000,factory:'Фабрика AE-30 · Шэньчжэнь',km:'КМ Android',cn:'Panda',plan:'19.12',status:'production',
+  log:[['28.11','ua','КМ Android','Заказ размещён'],['10.12','cn','Panda','Литьё корпусов завершено, печать с 15.12']]},
+ {id:'ЗП-001258',ic:'mic',name:'Петличный микрофон беспроводной 2-в-1',cat:'tech_blogging',qty:2000,factory:'Фабрика BL-06 · Шэньчжэнь',km:'КМ Blogging',cn:'Marvin',plan:'16.12',status:'production',
+  log:[['20.11','ua','КМ Blogging','Заказ размещён'],['11.12','cn','Marvin','Сборка 50%, тест связи с 14.12']]},
+ {id:'ЗП-001263',ic:'lamp',name:'LED-гирлянда 10 м, USB, 8 режимов',cat:'tech_transport_trends_seasonal',qty:5000,factory:'Фабрика TR-02 · Чжуншань',km:'КМ Trends',cn:'Marvin',plan:'10.12',status:'ready',
+  log:[['05.11','ua','КМ Trends','Заказ размещён'],['09.12','cn','Marvin','Инспекция пройдена, ждём контейнер 14.12']]},
 ];
+/* Доступ: бот передаёт ?cats=tech_charge,apple (или all). Это демо-фильтр в браузере, не защита: в рабочей версии данные фильтрует сервер. */
+const ACCESS = (()=>{ try { const p = new URLSearchParams(location.search).get('cats'); if (!p || p==='all') return null; return p.split(',').map(s=>s.trim()).filter(Boolean); } catch(e){ return null; } })();
 
 /* Остатки: stock = остаток на складах в Украине, week = средние продажи в неделю за 8 недель */
 const skus = [
- {id:'PB-5M20',ic:'powerbank',name:'Магнитный повербанк 5000 мАч 20W',cat:'Powerbanks',km:'КМ Powerbanks',stock:140,week:160,transit:[],prod:[]},
- {id:'CB-CC60',ic:'cable',name:'Кабель Type-C → Type-C 60W, 1 м',cat:'Cables',km:'КМ Cables',stock:900,week:450,transit:[],prod:[{qty:5000,ready:'11.12',order:'ЗП-001231'}]},
- {id:'HM-LED1',ic:'lamp',name:'LED-ночник с датчиком движения',cat:'Home',km:'КМ Home',stock:60,week:45,transit:[],prod:[{qty:2500,ready:'09.12',order:'ЗП-001229'}]},
- {id:'AE-16PMS',ic:'case',name:'Чехол iPhone 16 Pro с MagSafe',cat:'Aesthetics',km:'КМ Aesthetics',stock:2000,week:140,transit:[],prod:[]},
- {id:'PL-HG50',ic:'film',name:'Гидрогелевая плёнка для плоттера, 50 шт/уп',cat:'Plotter',km:'КМ Plotter',stock:30000,week:6000,transit:[],prod:[{qty:50000,ready:'10.12',order:'ЗП-001212'}]},
- {id:'CH-GAN65',ic:'charger',name:'СЗУ GaN 65W, 2×USB-C + USB-A',cat:'Charge',km:'КМ Charge',stock:1200,week:150,transit:[],prod:[{qty:3000,ready:'14.12',order:'ЗП-001244'}]},
- {id:'GM-M64',ic:'mouse',name:'Игровая мышь 6400 DPI, RGB',cat:'Gaming',km:'КМ Gaming',stock:420,week:70,transit:[],prod:[{qty:2000,ready:'13.12',order:'ЗП-001239'}]},
- {id:'CB-CL27',ic:'cable',name:'Кабель USB-C → Lightning 27W',cat:'Cables',km:'КМ Cables',stock:2600,week:300,transit:[{qty:1500,eta:'28.12'}],prod:[{qty:4000,ready:'12.12',order:'ЗП-001236'}]},
- {id:'AU-TWSA',ic:'tws',name:'TWS-наушники с ANC',cat:'Audio',km:'КМ Audio',stock:380,week:60,transit:[],prod:[{qty:1500,ready:'20.12',order:'ЗП-001250'}]},
- {id:'AT-C45',ic:'car',name:'Автомобильное ЗУ 45W, USB-C',cat:'Auto',km:'КМ Auto',stock:2800,week:200,transit:[{qty:3000,eta:'10.01'}],prod:[]},
- {id:'GM-H71',ic:'headphones',name:'Игровые наушники 7.1',cat:'Gaming',km:'КМ Gaming',stock:60,week:30,transit:[{qty:500,eta:'20.12'}],prod:[]},
- {id:'AE-G16',ic:'glass',name:'Защитное стекло iPhone 16',cat:'Aesthetics',km:'КМ Aesthetics',stock:9000,week:250,transit:[],prod:[]},
+ {id:'PB-5M20',ic:'powerbank',name:'Магнитный повербанк 5000 мАч 20W',cat:'tech_charge',km:'КМ Charge 1',stock:140,week:160,transit:[],prod:[]},
+ {id:'CB-CC60',ic:'cable',name:'Кабель Type-C → Type-C 60W, 1 м',cat:'tech_charge',km:'КМ Charge 2',stock:900,week:450,transit:[],prod:[{qty:5000,ready:'11.12',order:'ЗП-001231'}]},
+ {id:'HM-LED1',ic:'lamp',name:'LED-ночник с датчиком движения',cat:'tech_home_office',km:'КМ Home Office',stock:60,week:45,transit:[],prod:[{qty:2500,ready:'09.12',order:'ЗП-001229'}]},
+ {id:'AE-16PMS',ic:'case',name:'Чехол iPhone 16 Pro с MagSafe',cat:'apple',km:'КМ Apple',stock:2000,week:140,transit:[],prod:[]},
+ {id:'PL-HG50',ic:'film',name:'Гидрогелевая плёнка для плоттера, 50 шт/уп',cat:'plotter',km:'КМ Plotter',stock:30000,week:6000,transit:[],prod:[{qty:50000,ready:'10.12',order:'ЗП-001212'}]},
+ {id:'CH-GAN65',ic:'charger',name:'СЗУ GaN 65W, 2×USB-C + USB-A',cat:'tech_charge',km:'КМ Charge 1',stock:1200,week:150,transit:[],prod:[{qty:3000,ready:'14.12',order:'ЗП-001244'}]},
+ {id:'GM-M64',ic:'mouse',name:'Игровая мышь 6400 DPI, RGB',cat:'tech_gaming',km:'КМ Gaming',stock:420,week:70,transit:[],prod:[{qty:2000,ready:'13.12',order:'ЗП-001239'}]},
+ {id:'CB-CL27',ic:'cable',name:'Кабель USB-C → Lightning 27W',cat:'tech_charge',km:'КМ Charge 2',stock:2600,week:300,transit:[{qty:1500,eta:'28.12'}],prod:[{qty:4000,ready:'12.12',order:'ЗП-001236'}]},
+ {id:'AU-TWSA',ic:'tws',name:'TWS-наушники с ANC',cat:'tech_audio',km:'КМ Audio',stock:380,week:60,transit:[],prod:[{qty:1500,ready:'20.12',order:'ЗП-001250'}]},
+ {id:'AT-C45',ic:'car',name:'Автомобильное ЗУ 45W, USB-C',cat:'tech_auto',km:'КМ Auto',stock:2800,week:200,transit:[{qty:3000,eta:'10.01'}],prod:[]},
+ {id:'GM-H71',ic:'headphones',name:'Игровые наушники 7.1',cat:'tech_gaming',km:'КМ Gaming',stock:60,week:30,transit:[{qty:500,eta:'20.12'}],prod:[]},
+ {id:'AE-G16',ic:'glass',name:'Защитное стекло iPhone 16',cat:'glass',km:'КМ Glass',stock:9000,week:250,transit:[],prod:[]},
+ {id:'GL-S25',ic:'glass',name:'Защитное стекло Samsung Galaxy S25',cat:'glass',km:'КМ Glass',stock:1100,week:210,transit:[{qty:4000,eta:'02.01'}],prod:[]},
+ {id:'AN-S26U',ic:'case',name:'Чехол Samsung Galaxy S26 Ultra, противоударный',cat:'android',km:'КМ Android',stock:700,week:180,transit:[],prod:[{qty:6000,ready:'19.12',order:'ЗП-001262'}]},
+ {id:'BL-MIC2',ic:'mic',name:'Петличный микрофон беспроводной 2-в-1',cat:'tech_blogging',km:'КМ Blogging',stock:950,week:120,transit:[],prod:[{qty:2000,ready:'16.12',order:'ЗП-001258'}]},
 ];
+if (ACCESS){ for (const arr of [orders, skus]) for (let i = arr.length-1; i >= 0; i--) if (!ACCESS.includes(arr[i].cat)) arr.splice(i,1); }
 
 const STATUS_TXT = {placed:'Размещён',production:'Производство',inspection:'Инспекция',ready:'Готов к отгрузке',shipped:'Отгружен',problem:'Проблема'};
 function plural(n,a,b,c){n=Math.abs(n)%100;const m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c}
@@ -466,15 +479,16 @@ let tt; function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=fal
 
 /* [кому, время, заголовок, текст, кнопки, новое, заказ, результат, товар] */
 const notifs = [
-  ['КМ Powerbanks','09:00','📉 Товар заканчивается','Магнитный повербанк 5000 мАч 20W<br>Остаток в Украине: 140 шт, хватит на ~6 дней (продаётся ~160 шт/нед).<br>В транзите: нет. В производстве: нет.<br>Новый заказ придёт примерно через 85 дней (с учётом китайского Нового года).',['Беру в работу','Открыть товар'],false,null,null,'PB-5M20'],
-  ['КМ Cables','09:00','📉 Партия не успевает','Кабель Type-C → Type-C 60W<br>Остаток 900 шт закончится ~26.12, а партия из заказа ЗП-001231 придёт ~16.01. Без товара около 22 дней.<br><i>Можно попросить фабрику отгрузить часть партии раньше или отправить авиа.</i>',['Беру в работу','Открыть товар'],false,null,null,'CB-CC60'],
-  ['КМ Cables','09:00','⚠️ Просрочка 1 день','Заказ ЗП-001231 · Кабель Type-C → Type-C 60W, 1 м<br>Фабрика CB-12. План: 11.12<br>Последний комментарий Китая (05.12): «Ждём оплётку от поставщика, возможна задержка 3–4 дня»<br><i>Напиши китайцу в вичат и нажми «Я запросил у Китая».</i>',['Я запросил у Китая','Открыть карточку'],false,'ЗП-001231',null,null],
+  ['КМ Charge 1','09:00','📉 Товар заканчивается','Магнитный повербанк 5000 мАч 20W<br>Остаток в Украине: 140 шт, хватит на ~6 дней (продаётся ~160 шт/нед).<br>В транзите: нет. В производстве: нет.<br>Новый заказ придёт примерно через 85 дней (с учётом китайского Нового года).',['Беру в работу','Открыть товар'],false,null,null,'PB-5M20'],
+  ['КМ Charge 2','09:00','📉 Партия не успевает','Кабель Type-C → Type-C 60W<br>Остаток 900 шт закончится ~26.12, а партия из заказа ЗП-001231 придёт ~16.01. Без товара около 22 дней.<br><i>Можно попросить фабрику отгрузить часть партии раньше или отправить авиа.</i>',['Беру в работу','Открыть товар'],false,null,null,'CB-CC60'],
+  ['КМ Charge 2','09:00','⚠️ Просрочка 1 день','Заказ ЗП-001231 · Кабель Type-C → Type-C 60W, 1 м<br>Фабрика CB-12. План: 11.12<br>Последний комментарий Китая (05.12): «Ждём оплётку от поставщика, возможна задержка 3–4 дня»<br><i>Напиши китайцу в вичат и нажми «Я запросил у Китая».</i>',['Я запросил у Китая','Открыть карточку'],false,'ЗП-001231',null,null],
   ['КМ Plotter','08:40','✅ Китай обновил заказ','ЗП-001212 · Гидрогелевая плёнка для плоттера<br>Статус: Производство → <b>Инспекция</b><br>Комментарий Китая: «Инспекция 13.12, отчёт пришлём сразу»',['Открыть карточку','Всё ок'],false,'ЗП-001212',null,null],
-  ['КМ Powerbanks','09:00','⏳ Ждём Китай уже 24 ч','ЗП-001198 · Магнитный повербанк 10000 мАч<br>Ты запросил обновление 11.12, в 1С пока изменений нет. Напомни китайцу.',['Напомнил','Сообщить руководителю'],false,'ЗП-001198',null,null],
+  ['КМ Charge 1','09:00','⏳ Ждём Китай уже 24 ч','ЗП-001198 · Магнитный повербанк 10000 мАч<br>Ты запросил обновление 11.12, в 1С пока изменений нет. Напомни китайцу.',['Напомнил','Сообщить руководителю'],false,'ЗП-001198',null,null],
   ['КМ Gaming','09:00','🕓 Риск по сроку','ЗП-001239 · Игровая мышь 6400 DPI<br>План 13.12 (через 1 день). Китай не обновлял статус 10 дней.',['Я запросил у Китая','Открыть карточку'],false,'ЗП-001239',null,null],
-  ['Все КМ','чт 09:00','📦 Сводка по остаткам (вместо четвергового отчёта)','Заканчиваются: 3 · Пора заказывать: 2 · Залежались: 1<br>По каждому КМ отдельно — только его категории.',['Открыть остатки'],false,null,null,null],
+  ['Все КМ','чт 09:00','📦 Сводка по остаткам (вместо четвергового отчёта)','Заканчиваются: 4 · Пора заказывать: 2 · Залежались: 1<br>По каждому КМ отдельно — только его категории.',['Открыть остатки'],false,null,null,null],
   ['Все КМ','10:00','Утренняя сводка по заказам','Просрочено: 3 · Под риском: 3 · Ждём ответ Китая: 2<br>Отгружено за неделю: 1',['Открыть список'],false,null,null,null],
 ];
+if (ACCESS){ for (let i = notifs.length-1; i >= 0; i--){ const m = notifs[i]; if ((m[6] && !orders.some(o=>o.id===m[6])) || (m[8] && !skus.some(s=>s.id===m[8]))) notifs.splice(i,1); } }
 function renderNotif(){
   $('#v-notif').innerHTML = `<div class="who-to">Так бот пишет КМ в Telegram. Китай в Telegram ничего не получает, работает в вичате и 1С как раньше.</div>` + notifs.map((m,i)=>`<div class="msg${m[7]?' read':''}"${m[5]&&!m[7]?' style="border-color:var(--ok)"':''}><div class="who-to">Кому: ${m[0]}</div><div class="h">${m[2]}</div><div>${m[3]}</div>${m[7]?`<div class="res">✓ ${m[7]}</div>`:`<div class="kb">${m[4].map(k=>`<button data-i="${i}" data-a="${k}">${k}</button>`).join('')}</div>`}<div class="t">${m[1]}</div></div>`).join('');
   badges();
@@ -509,6 +523,7 @@ function renderHow(){
   <section><h4>Заказы: как идёт работа</h4><ol><li>Утром бот присылает КМ его просрочки и риски.</li><li>КМ сам пишет китайцу в вичат и нажимает «Я запросил у Китая». На заказе появляется отметка «Ждём Китай».</li><li>Бот следит именно за этим заказом в 1С.</li><li>Как только в 1С меняется дата, статус или комментарий, бот присылает КМ «Китай обновил заказ» и обновляет карточку.</li><li>Если за 24 ч в 1С ничего не изменилось, бот напоминает КМ. Руководителя КМ подключает сам кнопкой.</li></ol></section>
   <section><h4>Остатки: как бот считает</h4><ol><li><b>Хватит на N дней</b> = остаток в Украине ÷ средние продажи в день за 8 недель.</li><li>Бот смотрит, что едет: транзит и заказы в производстве (готовность + ${SHIP} дн доставки).</li><li><b>Заканчивается</b>: товар закончится раньше, чем придёт ближайшая партия, или ничего не едет, а новый заказ не успеет.</li><li><b>Пора заказывать</b>: с учётом всего, что едет, через месяц будет поздно размещать заказ.</li><li><b>Залежался</b>: запаса больше чем на 180 дней.</li><li>Срок нового заказа сейчас условно ${LEAD} дн: ${PROD} производство + ${SHIP} доставка + ${CNY} китайский Новый год. В рабочей версии настраивается по категориям.</li></ol></section>
   <section><h4>Остатки: кто что получает</h4><ol><li>КМ получает уведомление в тот же день, когда товар попал в «Заканчивается», а не в четверг.</li><li>КМ нажимает «Беру в работу», и бот 3 дня не напоминает, потом спрашивает, что решили.</li><li>В четверг приходит сводка по остаткам каждому КМ только по его категориям.</li></ol></section>
+  <section><h4>Доступы</h4><ol><li><b>Рома и Валик</b> видят все категории.</li><li><b>КМ</b> видит только свои категории. В одной категории может быть несколько КМ, у одного КМ может быть несколько категорий.</li><li>Уведомления приходят только тем, у кого есть доступ к категории товара.</li><li>Категории: tech_charge, tech_audio, tech_gaming, tech_auto, tech_blogging, tech_transport_trends_seasonal, apple, android, glass, plotter, tech_home_office.</li></ol></section>
   <section><h4>Для китайской команды</h4><p>Ничего не меняется: Китай работает в вичате и вносит данные в 1С как раньше. Telegram им не нужен.</p></section>`;
 }
 
@@ -528,6 +543,7 @@ $('#cat').innerHTML = '<option value="">Все категории</option>' + ca
 $('#cat').onchange = e=>{cat=e.target.value; render();};
 $('#q').oninput = e=>{q=e.target.value.trim().toLowerCase(); render();};
 
+$('.demo').insertAdjacentHTML('beforeend', `<span>· доступ: ${ACCESS ? ACCESS.join(', ') : 'все категории'}</span>`);
 renderNotif(); renderHow(); render();
 </script>
 

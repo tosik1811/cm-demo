@@ -161,6 +161,16 @@ h2 .cnt{font-size:12px;color:var(--muted);font-weight:600}
 .m.cn{background:var(--risk-soft);align-self:flex-end}
 .m small{display:block;color:var(--muted);font-size:11px;margin-bottom:2px;white-space:normal}
 .reply{width:100%;min-height:84px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px;resize:vertical}
+/* v2: партии образцов, заказы */
+.rq{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.rq input{width:76px;border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:7px 8px;color:var(--fg)}
+.gotchip{background:var(--risk-soft);color:var(--risk);border-radius:7px;padding:1px 7px;font-size:12px;font-weight:700}
+.onote{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted);margin-bottom:12px}
+.card.oh-late,.card.oh-problem{--stripe:var(--late)} .card.oh-risk{--stripe:var(--risk)} .card.oh-ok{--stripe:var(--ok)} .card.oh-done{--stripe:var(--done)}
+.op-late,.op-problem{background:var(--late-soft);color:var(--late)} .op-risk{background:var(--risk-soft);color:var(--risk)} .op-ok{background:var(--ok-soft);color:var(--ok)} .op-done{background:var(--done-soft);color:var(--done)}
+.owait{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600}
+.ogrp h2{flex-wrap:wrap}
+nav.side{scrollbar-width:none} nav.side::-webkit-scrollbar{display:none}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;z-index:30;max-width:90vw}
 
 @media (min-width:900px){
@@ -191,6 +201,7 @@ h2 .cnt{font-size:12px;color:var(--muted);font-weight:600}
   <nav class="side wrap" role="tablist">
     <button type="button" role="tab" id="t-jobs" aria-selected="true"><span id="lbl-jobs"></span><span class="badge" id="b-jobs"></span></button>
     <button type="button" role="tab" id="t-tasks" aria-selected="false"><span id="lbl-tasks"></span><span class="badge" id="b-tasks"></span></button>
+    <button type="button" role="tab" id="t-orders" aria-selected="false"><span id="lbl-orders"></span><span class="badge" id="b-orders"></span></button>
     <button type="button" role="tab" id="t-all" aria-selected="false"><span id="lbl-all"></span></button>
     <button type="button" role="tab" id="t-how" aria-selected="false"><span id="lbl-how"></span></button>
   </nav>
@@ -239,10 +250,10 @@ const T = {
       hello:'你好',myCats:'我负责的品类：',allCats:'可查看全部品类',needMe:'需要我处理',waitOthers:'等待他人',noTasks:'暂无需要处理的任务 👌',noWait:'没有',
       st:{new:'待接单',ordering:'采购中',pm_check:'PM 检查中',send_ua:'需发往乌克兰',to_ship:'待发货',shipped:'已发往乌克兰',received_ua:'乌克兰已收到',approved_cn:'中国已确认通过',rejected_cn:'中国已拒绝'},
       steps:['新申请','采购中','PM 检查','待发货','已发货','乌克兰收到'],
-      take:'接单',received:'已到办公室，交给 PM',toShip:'已准备好，待发货',shipped:'确认已发货',trk:'快递单号（可选）',
+      take:'接单',received:'已到办公室，交给 PM',toShip:'已准备好，待发货',shipped:'确认已发货',trk:'柜号 / 发货单号（可选）',
       waitPm:'等待 PM 检查',waitUa:'等待乌克兰确认收到',
       pmSim:'演示：模拟 PM 决定',pmSend:'发往乌克兰',pmOk:'中国确认通过',pmNo:'拒绝',pmRework:'返工（下一轮）',uaSim:'演示：乌克兰确认收到',
-      id:'编号',round:n=>`第 ${n} 轮`,qty:'数量',requester:'申请人',pm:'PM',buyer:'采购',created:'创建时间',cat:'品类',tracking:'快递单号',
+      id:'编号',round:n=>`第 ${n} 轮`,qty:'数量',requester:'申请人',pm:'PM',buyer:'采购',created:'创建时间',cat:'品类',tracking:'柜号 / 发货单号',
       stay:n=>`本步骤已停留 ${n} 天`,over:'超时',desc:'需求说明',autoTr:'自动翻译（原文为俄语）',orig:'查看原文',file:'附件',photos:'照片',addPhoto:'＋ 添加照片',pmNote:'PM 意见',history:'记录',close:'关闭',
       search:'搜索：产品、编号',allSt:'全部状态',allC:'全部品类',onlyMine:'只看我的品类',none:'没有符合条件的样品',
       dl:'演示：下载附件',done:'已更新，并已通知下一位',pcs:'个',days:'天',ago:n=>n===0?'今天':`${n} 天前`,
@@ -251,17 +262,17 @@ const T = {
             ['cn','采购接单','负责该品类的采购收到通知，点击「接单」，向工厂下单。'],
             ['cn','样品到办公室','收到样品后点击「已到办公室」，交给 PM 检查。'],
             ['pm','PM 检查并决定','发往乌克兰 / 中国确认通过 / 拒绝 / 返工。可附照片和意见。'],
-            ['cn','发货','如需发往乌克兰：点击「待发货」，发出后点击「已发货」，可填快递单号。'],
+            ['cn','发货','如需发往乌克兰：点击「待发货」，发出后点击「已发货」，可填柜号或发货单号。'],
             ['ua','乌克兰确认收到','品类经理确认收到并给出结论。']],
       rules:'规则',rulesList:['订单和交期仍然只在 1C 里维护，本系统只管理样品，不需要重复录入。','每个采购只看到自己负责的品类；办公室主管可以看到全部。','每一步都有时限，超时会标红，并出现在每日汇总里。','新任务提醒：网站上的红点；邮件或企业微信通知（待定）。','品类经理用俄语填写，系统自动翻译成中文；随时可以查看原文。']},
   en:{sub:'China office · Sample workflow',demo:'Prototype · demo data',user:'Demo: current user',lead:'Office lead (all)',tasks:'My tasks',all:'All samples',how:'How it works',
       hello:'Hi',myCats:'My categories:',allCats:'Can see all categories',needMe:'Needs my action',waitOthers:'Waiting for others',noTasks:'Nothing to do right now 👌',noWait:'None',
       st:{new:'New request',ordering:'Ordering',pm_check:'PM checking',send_ua:'Send to Ukraine',to_ship:'Waiting for shipment',shipped:'Shipped to Ukraine',received_ua:'Received in Ukraine',approved_cn:'Approved in China',rejected_cn:'Rejected in China'},
       steps:['Request','Ordering','PM check','To ship','Shipped','Received UA'],
-      take:'Take it',received:'Received in office → to PM',toShip:'Ready, waiting for shipment',shipped:'Mark as shipped',trk:'Tracking number (optional)',
+      take:'Take it',received:'Received in office → to PM',toShip:'Ready, waiting for shipment',shipped:'Mark as shipped',trk:'Container / shipment No. (optional)',
       waitPm:'Waiting for PM check',waitUa:'Waiting for Ukraine to confirm',
       pmSim:'Demo: simulate PM decision',pmSend:'Send to Ukraine',pmOk:'Approve in China',pmNo:'Reject',pmRework:'Rework (next round)',uaSim:'Demo: Ukraine received',
-      id:'ID',round:n=>`Round ${n}`,qty:'Qty',requester:'Requested by',pm:'PM',buyer:'Buyer',created:'Created',cat:'Category',tracking:'Tracking',
+      id:'ID',round:n=>`Round ${n}`,qty:'Qty',requester:'Requested by',pm:'PM',buyer:'Buyer',created:'Created',cat:'Category',tracking:'Container / shipment No.',
       stay:n=>`${n} days in this step`,over:'Overdue',desc:'Request details',autoTr:'Auto-translated (original in Russian)',orig:'Show original',file:'Attachment',photos:'Photos',addPhoto:'+ Add photo',pmNote:'PM comment',history:'History',close:'Close',
       search:'Search: product, ID',allSt:'All statuses',allC:'All categories',onlyMine:'Only my categories',none:'No samples match',
       dl:'Demo: download attachment',done:'Updated, next person notified',pcs:'pcs',days:'days',ago:n=>n===0?'today':`${n} days ago`,
@@ -270,17 +281,17 @@ const T = {
             ['cn','Buyer takes it','The buyer for this category gets a notice, clicks “Take it” and orders from the factory.'],
             ['cn','Sample arrives','Clicks “Received in office” and hands it to the PM.'],
             ['pm','PM checks and decides','Send to Ukraine / approve in China / reject / rework. Can add photos and a comment.'],
-            ['cn','Shipping','If it goes to Ukraine: “Waiting for shipment”, then “Shipped” with optional tracking.'],
+            ['cn','Shipping','If it goes to Ukraine: “Waiting for shipment”, then “Shipped” with an optional container or shipment No.'],
             ['ua','Ukraine confirms','The category manager confirms receipt and gives the verdict.']],
       rules:'Rules',rulesList:['Orders and dates stay in 1C only. This system is just for samples, no double entry.','Each buyer sees only their categories; the office lead sees all.','Every step has a time limit; overdue steps turn red and go into the daily summary.','New task alerts: red badge on the site; email or WeCom (to be decided).','Managers write in Russian, the system translates to Chinese; the original is always one click away.']},
   ru:{sub:'Китайский офис · образцы',demo:'Прототип · демо-данные',user:'Демо: пользователь',lead:'Руководитель офиса (всё)',tasks:'Мои задачи',all:'Все образцы',how:'Как это работает',
       hello:'Привет',myCats:'Мои категории:',allCats:'Видит все категории',needMe:'Нужно моё действие',waitOthers:'Ждём других',noTasks:'Задач нет 👌',noWait:'Нет',
       st:{new:'Новый запрос',ordering:'Заказывается',pm_check:'Проверка PM',send_ua:'Отправить в Украину',to_ship:'Ожидает отправки',shipped:'Отправлен в Украину',received_ua:'Получен в Украине',approved_cn:'Одобрен в Китае',rejected_cn:'Отклонён в Китае'},
       steps:['Запрос','Заказ','Проверка PM','К отправке','Отправлен','Получен UA'],
-      take:'Беру в работу',received:'Получил в офисе → PM',toShip:'Готов, ждёт отправки',shipped:'Отправлено',trk:'Трек-номер (необязательно)',
+      take:'Беру в работу',received:'Получил в офисе → PM',toShip:'Готов, ждёт отправки',shipped:'Отправлено',trk:'Номер контейнера / отправки (необязательно)',
       waitPm:'Ждём проверку PM',waitUa:'Ждём подтверждения из Украины',
       pmSim:'Демо: решение PM',pmSend:'Отправить в Украину',pmOk:'Одобрить в Китае',pmNo:'Отклонить',pmRework:'Доработка (новый круг)',uaSim:'Демо: Украина получила',
-      id:'Номер',round:n=>`Круг ${n}`,qty:'Кол-во',requester:'Запросил',pm:'PM',buyer:'Закупщик',created:'Создан',cat:'Категория',tracking:'Трек',
+      id:'Номер',round:n=>`Круг ${n}`,qty:'Кол-во',requester:'Запросил',pm:'PM',buyer:'Закупщик',created:'Создан',cat:'Категория',tracking:'Номер контейнера / отправки',
       stay:n=>`${n} дн. на этом шаге`,over:'Просрочено',desc:'Что нужно',autoTr:'Оригинал от КМ',orig:'Показать оригинал',file:'Файл',photos:'Фото',addPhoto:'+ Фото',pmNote:'Комментарий PM',history:'История',close:'Закрыть',
       search:'Поиск: товар, номер',allSt:'Все статусы',allC:'Все категории',onlyMine:'Только мои категории',none:'Ничего не найдено',
       dl:'Демо: скачать файл',done:'Обновлено, следующий уведомлён',pcs:'шт',days:'дн.',ago:n=>n===0?'сегодня':`${n} дн. назад`,
@@ -289,7 +300,7 @@ const T = {
             ['cn','Закупщик берёт в работу','Закупщик категории получает уведомление, жмёт «Беру в работу» и заказывает у фабрики.'],
             ['cn','Образец в офисе','Жмёт «Получил в офисе» и отдаёт PM на проверку.'],
             ['pm','PM проверяет и решает','Отправить в Украину / одобрить в Китае / отклонить / доработка. Можно приложить фото и комментарий.'],
-            ['cn','Отправка','Если в Украину: «Ожидает отправки», потом «Отправлено» с трек-номером.'],
+            ['cn','Отправка','Если в Украину: «Ожидает отправки», потом «Отправлено» с номером контейнера или отправки.'],
             ['ua','Украина подтверждает','КМ подтверждает получение и выносит решение.']],
       rules:'Правила',rulesList:['Заказы и даты по-прежнему только в 1С. Здесь только образцы, двойного ввода нет.','Каждый закупщик видит только свои категории, руководитель офиса — всё.','У каждого шага есть норма по дням: просрочка подсвечивается красным и идёт в утреннюю сводку.','Уведомления: красный счётчик на сайте; почта или WeCom — решим.','КМ пишет по-русски, система переводит на китайский, оригинал всегда рядом.']},
 };
@@ -565,7 +576,7 @@ function renderJobs(){
     ${need.length ? `<div class="grid">${need.map(jobCard).join('')}</div>` : `<div class="empty">${t().jNone}</div>`}
     <h2>${t().jWait} <span class="cnt">${wait.length}</span></h2>
     ${wait.length ? `<div class="grid">${wait.map(jobCard).join('')}</div>` : `<div class="empty">${t().noWait}</div>`}
-    <details class="donebox"><summary>${t().jDone} <span class="cnt" style="font-size:12px;color:var(--muted)">${done.length}</span></summary>
+    <details class="donebox"><summary>${t().jDoneSec} <span class="cnt" style="font-size:12px;color:var(--muted)">${done.length}</span></summary>
       ${done.length ? `<div class="grid">${done.map(jobCard).join('')}</div>` : `<div class="empty">${t().noWait}</div>`}</details>`;
   $('#j-q').oninput = e=>{ JF.q = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; render(); const el = $('#j-q'); el.focus(); el.setSelectionRange(pos,pos); };
   $('#j-type').onchange = e=>{ JF.type = e.target.value; render(); };
@@ -656,7 +667,10 @@ function renderChrome(){
   $('#lbl-jobs').textContent = t().jobs;
   const nj = jobs.filter(j=>myCats().includes(j.cat) && jobOpen(j)).length;
   $('#b-jobs').textContent = nj; $('#b-jobs').hidden = !nj;
-  ['jobs','tasks','all','how'].forEach(v=>$('#t-'+v).setAttribute('aria-selected', String(v===view)));
+  $('#lbl-orders').textContent = t().orders;
+  const no = ORDERS.filter(o=>myCats().includes(o.cat) && ['late','problem'].includes(oHealth(o).k)).length;
+  $('#b-orders').textContent = no; $('#b-orders').hidden = !no;
+  ['jobs','tasks','orders','all','how'].forEach(v=>$('#t-'+v).setAttribute('aria-selected', String(v===view)));
   $('#theme-btn').textContent = {auto:'◐',light:'☀',dark:'☾'}[theme];
 }
 function card(s){
@@ -738,7 +752,7 @@ function renderDrawer(){
     <div class="steps">${t().steps.map((x,i)=>`<div class="step ${i<=step?'on':''} ${i===step?'cur':''}"><i></i>${x}</div>`).join('')}</div>${branch}
     <dl class="kv">
       <dt>${t().cat}</dt><dd>${catLabel(s.cat)} <span class="chip code">${s.cat}</span></dd>
-      <dt>${t().qty}</dt><dd>${s.qty} ${t().pcs}</dd>
+      <dt>${t().qty}</dt><dd>${s.qty} ${t().pcs}${s.lotOf?` · ${t().lot(s.lotNo)}`:''}${s.status==='ordering'&&s.got?` · <span class="gotchip">${t().got} ${s.got}/${s.total}</span>`:''}</dd>
       <dt>${t().requester}</dt><dd>${s.km}</dd>
       <dt>${t().buyer}</dt><dd>${s.buyer}</dd>
       <dt>${t().pm}</dt><dd>${s.pm}</dd>
@@ -762,7 +776,7 @@ function closeDrawer(){ openId = null; openJob = null; $('#drawer').hidden = tru
 
 function render(){
   renderChrome();
-  if (view==='jobs') renderJobs(); else if (view==='tasks') renderTasks(); else if (view==='all') renderAll(); else renderHow();
+  if (view==='jobs') renderJobs(); else if (view==='tasks') renderTasks(); else if (view==='orders') renderOrders(); else if (view==='all') renderAll(); else renderHow();
   if (openJob) renderJobDrawer(); else if (openId) renderDrawer();
   bind();
 }
@@ -801,6 +815,298 @@ function pmDecide(id, k){
   move(s, k, 'h_'+k, s.pm, 'pm');
 }
 
+/* ================= v2: правки после теста с закупщиком =================
+   1) частичная поставка образцов партиями; 2) задачи в 2 шага (接单 → 完成, результат в вичат);
+   3) понятные разделы образцов; 4) номер контейнера / отправки; 5) вкладка «订单» из 1С (только просмотр).
+   Функции ниже с теми же именами перекрывают старые версии выше. */
+const T2 = {
+  zh:{jst:{new:'待接单',doing:'进行中',done:'已完成'}, jStart:'接单', jDone:'完成', jNote:'备注（可选），例如：报价已发微信',
+      jDoneHint:'请先把结果发到微信给品类经理，再点「完成」。', notifiedStart:'已接单，已通知品类经理', notifiedDone:'已完成，已通知品类经理去微信查看',
+      jTook:'已接单', jFinished:'已完成，结果已发微信', jNew:'待接单', jDoing:'进行中', convo:'记录', howJobs:'任务流程：两步完成',
+      jflow:[['ua','品类经理发任务','在 Telegram 机器人里写任务和截止日期。系统自动翻译成中文，分配给该品类的采购。'],
+             ['cn','接单','点击「接单」，品类经理马上收到通知：任务正在处理。'],
+             ['cn','完成','把结果直接发到微信给品类经理，然后点击「完成」。品类经理收到通知，去微信查看。'],
+             ['ua','超时提醒','超过截止日期还没完成的任务会标红，并出现在每日汇总里。']],
+      recvQty:'本次到货', got:'已到', lot:n=>`第 ${n} 批`, partialMsg:(n,g,tt)=>`部分到货：${n} 个已交给 PM（共到 ${g}/${tt}），其余继续跟进`,
+      movedPm:'已移到「等待 PM 检查」', movedShip:'已移到「已发往乌克兰」', secPm:'等待 PM 检查', secShip:'已发往乌克兰，等待确认', secDone:'已完成',
+      orders:'订单', oNote:'订单数据来自 1C，只读。交期和备注请照常在 1C 里更新，品类经理会自动收到通知。',
+      oh:{late:'逾期',problem:'有问题',risk:'即将到期',ok:'正常',done:'已发货'}, oLate:n=>`逾期 ${n} 天`, oSoon:n=> n===0 ? '今天到期' : `${n} 天后到期`,
+      st1c:{placed:'已下单',production:'生产中',inspection:'验货中',ready:'待出货',shipped:'已发货',problem:'有问题'},
+      factory:'工厂', plan:'计划交期', status1c:'1C 状态', lastCn:'最近备注', oWait:d=>`乌克兰在等待更新（${d} 起），请在 1C 里更新交期和备注`, oNone:'没有订单', oSearch:'搜索：产品、订单号、工厂'},
+  en:{jst:{new:'To take',doing:'In progress',done:'Done'}, jStart:'Take it', jDone:'Done', jNote:'Note (optional), e.g. quote sent on WeChat',
+      jDoneHint:'Send the result to the KM on WeChat first, then click “Done”.', notifiedStart:'Taken, KM notified', notifiedDone:'Done, KM notified to check WeChat',
+      jTook:'took the task', jFinished:'done, result sent on WeChat', jNew:'To take', jDoing:'In progress', convo:'History', howJobs:'Task workflow: two steps',
+      jflow:[['ua','KM sends a task','Writes the task and due date in the Telegram bot. Auto-translated to Chinese and assigned to the buyer of that category.'],
+             ['cn','Take it','Click “Take it”. The KM is notified right away that the task is in progress.'],
+             ['cn','Done','Send the result to the KM on WeChat, then click “Done”. The KM is notified and checks WeChat.'],
+             ['ua','Overdue alerts','Tasks past the due date turn red and go into the daily summary.']],
+      recvQty:'Arrived now', got:'Arrived', lot:n=>`Lot ${n}`, partialMsg:(n,g,tt)=>`Partial delivery: ${n} pcs handed to PM (${g}/${tt} arrived), keep following the rest`,
+      movedPm:'Moved to “Waiting for PM check”', movedShip:'Moved to “Shipped to Ukraine”', secPm:'Waiting for PM check', secShip:'Shipped to Ukraine, awaiting confirmation', secDone:'Finished',
+      orders:'Orders', oNote:'Order data comes from 1C and is read-only. Keep updating dates and comments in 1C; the KM is notified automatically.',
+      oh:{late:'Overdue',problem:'Problem',risk:'Due soon',ok:'On track',done:'Shipped'}, oLate:n=>`${n} days overdue`, oSoon:n=> n===0 ? 'due today' : `due in ${n} days`,
+      st1c:{placed:'Placed',production:'In production',inspection:'Inspection',ready:'Ready to ship',shipped:'Shipped',problem:'Problem'},
+      factory:'Factory', plan:'Planned date', status1c:'1C status', lastCn:'Last comment', oWait:d=>`Ukraine is waiting for an update (since ${d}). Please update the date and comment in 1C`, oNone:'No orders', oSearch:'Search: product, order No., factory'},
+  ru:{jst:{new:'Взять',doing:'В работе',done:'Готово'}, jStart:'Взять в работу', jDone:'Готово', jNote:'Заметка (необязательно), например: цена в вичате',
+      jDoneHint:'Сначала отправь результат КМ в вичат, потом нажми «Готово».', notifiedStart:'Взято, КМ уведомлён', notifiedDone:'Готово, КМ уведомлён — смотрит вичат',
+      jTook:'взял задачу', jFinished:'готово, результат отправлен в вичат', jNew:'Ждут взятия', jDoing:'В работе', convo:'История', howJobs:'Путь задачи: два шага',
+      jflow:[['ua','КМ ставит задачу','Пишет задачу и срок в Telegram-боте. Задача переводится на китайский и попадает закупщику категории.'],
+             ['cn','Взял в работу','Жмёт «接单». КМ сразу получает уведомление, что задача в работе.'],
+             ['cn','Готово','Отправляет результат КМ в вичат и жмёт «完成». КМ получает уведомление и смотрит вичат.'],
+             ['ua','Просрочка','Задачи после срока подсвечиваются красным и попадают в утреннюю сводку.']],
+      recvQty:'Пришло сейчас', got:'Пришло', lot:n=>`Партия ${n}`, partialMsg:(n,g,tt)=>`Частичная поставка: ${n} шт переданы PM (пришло ${g}/${tt}), остальное ждём`,
+      movedPm:'Перенесено в «Ждут проверки PM»', movedShip:'Перенесено в «Отправлены в Украину»', secPm:'Ждут проверки PM', secShip:'Отправлены в Украину, ждём подтверждения', secDone:'Завершены',
+      orders:'Заказы', oNote:'Данные заказов из 1С, только просмотр. Даты и комментарии меняются в 1С, как раньше; КМ получит уведомление сам.',
+      oh:{late:'Просрочка',problem:'Проблема',risk:'Скоро срок',ok:'В графике',done:'Отгружен'}, oLate:n=>`просрочка ${n} дн.`, oSoon:n=> n===0 ? 'срок сегодня' : `срок через ${n} дн.`,
+      st1c:{placed:'Размещён',production:'Производство',inspection:'Инспекция',ready:'Готов к отгрузке',shipped:'Отгружен',problem:'Проблема'},
+      factory:'Фабрика', plan:'Плановая дата', status1c:'Статус 1С', lastCn:'Последний комментарий', oWait:d=>`Украина ждёт обновления (с ${d}). Обнови дату и комментарий в 1С`, oNone:'Заказов нет', oSearch:'Поиск: товар, номер, фабрика'},
+};
+Object.keys(T2).forEach(l=>Object.assign(T[l], T2[l]));
+Object.assign(T.zh, {jDoneSec:'最近完成'}); Object.assign(T.en, {jDoneSec:'Recently done'}); Object.assign(T.ru, {jDoneSec:'Недавно выполнены'});
+Object.assign(H.zh, {h_partial:'部分到货，已交给 PM（累计到货）', h_lot:'本批到货，已交给 PM 检查'});
+Object.assign(H.en, {h_partial:'partial delivery, handed to PM (arrived so far)', h_lot:'this lot arrived, handed to PM'});
+Object.assign(H.ru, {h_partial:'частичная поставка, передана PM (всего пришло)', h_lot:'партия пришла, передана PM'});
+
+/* задачи: только 3 статуса */
+jobs.forEach(j=>{ if (j.status==='answered') j.status = 'done'; if (j.status==='need_info') j.status = 'doing'; });
+const tri = k => ({zh:T2.zh[k], en:T2.en[k], ru:T2.ru[k]});
+
+/* образцы: всего заказано / уже пришло / партии */
+samples.forEach(s=>{ s.total = s.qty; s.got = ['new','ordering'].includes(s.status) ? 0 : s.qty; s.lots = 0; });
+function splitLot(s, n, who, when){
+  s.lots += 1; s.got += n;
+  const lot = {...s, id:s.id+'-'+s.lots, lotNo:s.lots, lotOf:s.id, qty:n, total:n, got:n, status:'pm_check', since:when, photos:[],
+               history:[...s.history, {t:when, who, side:'cn', key:'h_lot', note:`${n} / ${s.total}`}]};
+  s.history.push({t:when, who, side:'cn', key:'h_partial', note:`${s.got} / ${s.total}`});
+  samples.splice(samples.indexOf(s)+1, 0, lot);
+  return lot;
+}
+// демо: у TWS пришла первая партия (2 из 4)
+(()=>{ const s = samples.find(x=>x.cat==='tech_audio' && x.status==='ordering'); if (s) splitLot(s, 2, s.buyer, dAgo(1)); })();
+
+function card(s){
+  const over = isOver(s), dd = daysIn(s);
+  const lotChip = s.lotOf ? ` <span class="chip">${t().lot(s.lotNo)} · ${s.qty} ${t().pcs}</span>` : '';
+  const gotChip = (s.status==='ordering' && s.got) ? `<span class="gotchip">${t().got} ${s.got}/${s.total}</span>` : '';
+  return `<article class="card st-${s.status}">
+    <div class="c-top"><div class="c-title"><button type="button" data-open="${s.id}">${L(s.title)}</button>${lotChip}</div><span class="pill p-${s.status}">${t().st[s.status]}</span></div>
+    <div class="meta"><span class="mono">${s.id}</span>${s.round>1?`<span>${t().round(s.round)}</span>`:''}<span class="chip">${catLabel(s.cat)}</span><span>${t().qty}: ${s.lotOf ? s.qty : s.total} ${t().pcs}</span>${gotChip}</div>
+    <div class="meta"><span>${t().requester}: <b>${s.km}</b></span><span>${t().buyer}: ${s.buyer}</span>${LIMIT[s.status]!==undefined?`<span class="stay ${over?'over':''}">${over?'⚠ '+t().over+' · ':''}${t().stay(dd)}</span>`:''}</div>
+    <div class="acts">${actions(s, false)}</div>
+  </article>`;
+}
+function actions(s, inDrawer){
+  const mine = myCats().includes(s.cat);
+  const fileBtn = `<button type="button" class="file" data-file="${s.id}">${s.file}</button>`;
+  const sfx = inDrawer ? '-d' : '';
+  let a = '';
+  if (mine){
+    if (s.status==='new') a = `<button type="button" class="btn" data-act="take" data-id="${s.id}">${t().take}</button>`;
+    else if (s.status==='ordering'){ const rem = s.total - s.got;
+      a = `<label class="rq">${t().recvQty} <input type="number" min="1" max="${rem}" value="${rem}" id="rq-${s.id}${sfx}"> / ${rem}</label><button type="button" class="btn" data-act="received" data-id="${s.id}">${t().received}</button>`; }
+    else if (s.status==='send_ua') a = `<button type="button" class="btn" data-act="to_ship" data-id="${s.id}">${t().toShip}</button>`;
+    else if (s.status==='to_ship') a = `<input class="trk" id="trk-${s.id}${sfx}" placeholder="${t().trk}" aria-label="${t().trk}"><button type="button" class="btn" data-act="shipped" data-id="${s.id}">${t().shipped}</button>`;
+    else if (s.status==='pm_check') a = `<span class="waiting">${t().waitPm}</span>`;
+    else if (s.status==='shipped') a = `<span class="waiting">${t().waitUa}</span>`;
+  }
+  let demo = '';
+  if (inDrawer && s.status==='pm_check') demo = `<div class="sec-t">${t().pmSim}</div><div class="acts">${['send_ua','approved_cn','rejected_cn','rework'].map(k=>`<button type="button" class="btn demo" data-pm="${k}" data-id="${s.id}">${t()[{send_ua:'pmSend',approved_cn:'pmOk',rejected_cn:'pmNo',rework:'pmRework'}[k]]}</button>`).join('')}</div>`;
+  if (inDrawer && s.status==='shipped') demo = `<div class="acts"><button type="button" class="btn demo" data-ua="${s.id}">${t().uaSim}</button></div>`;
+  return fileBtn + a + (inDrawer ? '</div>'+demo+'<div class="acts">' : '');
+}
+function renderTasks(){
+  const cats = myCats();
+  const mine = samples.filter(s=>cats.includes(s.cat));
+  const need = mine.filter(s=>BUYER_ACTION.includes(s.status)).sort((a,b)=>(isOver(b)-isOver(a)) || (a.since-b.since));
+  const pm = mine.filter(s=>s.status==='pm_check');
+  const ship = mine.filter(s=>s.status==='shipped');
+  const done = mine.filter(s=>['received_ua','approved_cn','rejected_cn'].includes(s.status));
+  const sec = (title, list, empty) => `<h2>${title} <span class="cnt">${list.length}</span></h2>${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">${empty}</div>`}`;
+  const catsHtml = user===LEAD ? `<span>${t().allCats}</span>` : `<span>${t().myCats}</span>${cats.map(c=>`<span class="chip">${catLabel(c)}</span>`).join('')}`;
+  $('#main').innerHTML = `<div class="me"><b>${t().hello}, ${user}</b>${catsHtml}</div>
+    ${sec(t().needMe, need, t().noTasks)}
+    ${sec(t().secPm, pm, t().noWait)}
+    ${sec(t().secShip, ship, t().noWait)}
+    <details class="donebox"><summary>${t().secDone} <span class="cnt" style="font-size:12px;color:var(--muted)">${done.length}</span></summary>
+      ${done.length ? `<div class="grid">${done.map(card).join('')}</div>` : `<div class="empty">${t().noWait}</div>`}</details>`;
+}
+function act(id, a){
+  const s = samples.find(x=>x.id===id);
+  if (a==='take') move(s,'ordering','h_take',user,'cn');
+  else if (a==='received'){
+    const rem = s.total - s.got;
+    const el = document.getElementById('rq-'+id+'-d') || document.getElementById('rq-'+id);
+    let n = el ? parseInt(el.value, 10) : rem;
+    if (!(n >= 1)) n = rem; n = Math.min(n, rem);
+    if (n < rem){ splitLot(s, n, user, new Date()); render(); toast(t().partialMsg(n, s.got, s.total)); }
+    else { s.got += n; move(s,'pm_check','h_received',user,'cn', s.lots ? `${s.got} / ${s.total}` : undefined); toast(t().movedPm); }
+  }
+  else if (a==='to_ship') move(s,'to_ship','h_to_ship',user,'cn');
+  else if (a==='shipped'){
+    const el = document.getElementById('trk-'+id+'-d') || document.getElementById('trk-'+id);
+    s.tracking = el ? el.value.trim() : '';
+    move(s,'shipped','h_shipped',user,'cn', s.tracking||undefined); toast(t().movedShip);
+  }
+}
+
+/* задачи v2 */
+function jobCard(j){
+  const left = dayDiff(j.due, NOW), active = j.status!=='done';
+  const cls = !active ? '' : (left<0 ? 'over' : (left<=1 ? 'soon' : ''));
+  const mine = myCats().includes(j.cat);
+  const btn = !mine ? '' : j.status==='new' ? `<button type="button" class="btn" data-jact="start" data-id="${j.id}">${t().jStart}</button>`
+            : j.status==='doing' ? `<button type="button" class="btn" data-job="${j.id}">${t().jDone}</button>` : '';
+  return `<article class="card jst-${j.status}">
+    <div class="c-top"><div class="c-title"><button type="button" data-job="${j.id}">${j.urgent&&active?`<span class="urg">${t().urgent}</span>`:''}${L(j.title)}</button></div><span class="pill jp-${j.status}">${t().jst[j.status]}</span></div>
+    <div class="meta"><span class="mono">${j.id}</span><span class="chip">${t().jtype[j.type]}</span><span class="chip">${catLabel(j.cat)}</span><span>${t().from}: <b>${j.km}</b></span></div>
+    <div class="meta"><span class="due ${cls}">${left<0&&active?'⚠ ':''}${t().due}: ${fmtD(j.due)} · ${active ? t().left(left) : t().jst.done}</span><span>${t().assignee}: ${j.buyer}</span></div>
+    <div class="acts">${btn}<button type="button" class="btn sec" data-job="${j.id}">${t().jOpen}</button></div>
+  </article>`;
+}
+function renderJobs(){
+  const cats = myCats();
+  const list = jobs.filter(j=>{
+    if (JF.mine && user!==LEAD && !cats.includes(j.cat)) return false;
+    if (JF.type && j.type!==JF.type) return false;
+    if (JF.q){ const x = (j.id+' '+L(j.title)+' '+j.title.ru+' '+j.title.en+' '+j.km).toLowerCase(); if (!x.includes(JF.q)) return false; }
+    return true;
+  });
+  const byDue = (a,b)=>(dayDiff(a.due,NOW)-dayDiff(b.due,NOW)) || (b.urgent-a.urgent);
+  const nw = list.filter(j=>j.status==='new').sort(byDue), doing = list.filter(j=>j.status==='doing').sort(byDue), done = list.filter(j=>j.status==='done');
+  const sec = (title, l, empty) => `<h2>${title} <span class="cnt">${l.length}</span></h2>${l.length ? `<div class="grid">${l.map(jobCard).join('')}</div>` : `<div class="empty">${empty}</div>`}`;
+  const catsHtml = user===LEAD ? `<span>${t().allCats}</span>` : `<span>${t().myCats}</span>${cats.map(c=>`<span class="chip">${catLabel(c)}</span>`).join('')}`;
+  $('#main').innerHTML = `<div class="me"><b>${t().hello}, ${user}</b>${catsHtml}</div>
+    <div class="filters">
+      <input id="j-q" type="search" placeholder="${t().jsearch}" value="${JF.q}" aria-label="${t().jsearch}">
+      <select id="j-type" aria-label="${t().allTypes}"><option value="">${t().allTypes}</option>${Object.keys(t().jtype).map(k=>`<option value="${k}"${JF.type===k?' selected':''}>${t().jtype[k]}</option>`).join('')}</select>
+      ${user===LEAD?'':`<label class="chk"><input type="checkbox" id="j-mine"${JF.mine?' checked':''}> ${t().onlyMine}</label>`}
+    </div>
+    ${sec(t().jNew, nw, t().jNone)}
+    ${sec(t().jDoing, doing, t().noWait)}
+    <details class="donebox"><summary>${t().jDoneSec} <span class="cnt" style="font-size:12px;color:var(--muted)">${done.length}</span></summary>
+      ${done.length ? `<div class="grid">${done.map(jobCard).join('')}</div>` : `<div class="empty">${t().noWait}</div>`}</details>`;
+  $('#j-q').oninput = e=>{ JF.q = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; render(); const el = $('#j-q'); el.focus(); el.setSelectionRange(pos,pos); };
+  $('#j-type').onchange = e=>{ JF.type = e.target.value; render(); };
+  const jm = $('#j-mine'); if (jm) jm.onchange = e=>{ JF.mine = e.target.checked; render(); };
+}
+function renderJobDrawer(){
+  const j = jobs.find(x=>x.id===openJob);
+  if (!j){ closeDrawer(); return; }
+  const mine = myCats().includes(j.cat), left = dayDiff(j.due, NOW), active = j.status!=='done';
+  let acts = '';
+  if (mine && j.status==='new') acts = `<div class="acts"><button type="button" class="btn" data-jact="start" data-id="${j.id}">${t().jStart}</button></div>`;
+  if (mine && j.status==='doing') acts = `<div class="waiting" style="margin-bottom:8px">${t().jDoneHint}</div>
+    <input class="trk" id="jn" style="width:100%" placeholder="${t().jNote}" aria-label="${t().jNote}">
+    <div class="acts" style="margin-top:8px"><button type="button" class="btn" data-jact="done" data-id="${j.id}">${t().jDone}</button></div>`;
+  $('#drawer').innerHTML = `
+    <div class="c-top"><span class="mono" style="color:var(--muted)">${j.id}</span><span class="pill jp-${j.status}">${t().jst[j.status]}</span></div>
+    <h3>${j.urgent&&active?`<span class="urg">${t().urgent}</span>`:''}${L(j.title)}</h3>
+    <dl class="kv">
+      <dt>${t().cat}</dt><dd>${t().jtype[j.type]} · ${catLabel(j.cat)}</dd>
+      <dt>${t().from}</dt><dd>${j.km}</dd>
+      <dt>${t().assignee}</dt><dd>${j.buyer}</dd>
+      <dt>${t().cc}</dt><dd>${j.pm}</dd>
+      <dt>${t().created}</dt><dd>${fmtD(j.created)} · ${t().ago(Math.floor((NOW-j.created)/86400000))}</dd>
+      <dt>${t().due}</dt><dd class="due ${active&&left<0?'over':(active&&left<=1?'soon':'')}">${fmtD(j.due)} · ${active?t().left(left):t().jst.done}</dd>
+    </dl>
+    <div class="sec-t">${t().desc}</div>
+    <div class="desc">${lang!=='ru'?`<small>${t().autoTr}</small>`:''}${L(j.desc)}
+      ${lang!=='ru'?`<details class="orig"><summary>${t().orig}</summary><div>${j.desc.ru}</div></details>`:''}</div>
+    ${j.files.length?`<div class="sec-t">${t().file}</div><div class="acts">${j.files.map(f=>`<button type="button" class="file" data-jfile="${f}">${f}</button>`).join('')}</div>`:''}
+    ${j.comments.length?`<div class="sec-t">${t().convo}</div><div class="msgs">${j.comments.map(c=>`<div class="m ${c.side}"><small>${fmtDT(c.t)} · ${c.who}</small>${L(c.text)}</div>`).join('')}</div>`:''}
+    <div style="margin-top:14px">${acts}</div>
+    <div class="acts" style="margin-top:14px"><button type="button" class="btn sec" id="d-close">${t().close}</button></div>`;
+  $('#drawer').hidden = false; $('#scrim').hidden = false;
+  $('#d-close').onclick = closeDrawer;
+}
+function jobAct(id, a){
+  const j = jobs.find(x=>x.id===id);
+  if (a==='start'){ j.status = 'doing'; j.comments.push({t:new Date(), who:user, side:'cn', text:tri('jTook')}); render(); toast(t().notifiedStart); return; }
+  if (a==='done'){
+    const el = document.getElementById('jn'), note = el ? el.value.trim() : '';
+    const txt = tri('jFinished'); if (note){ txt.zh += '：'+note; txt.en += ': '+note; txt.ru += ': '+note; }
+    j.status = 'done'; j.comments.push({t:new Date(), who:user, side:'cn', text:txt}); openJob = null; closeDrawer(); render(); toast(t().notifiedDone);
+  }
+}
+
+/* заказы из 1С (те же, что в мини-аппе КМ), только просмотр */
+const CITY = {dg:{zh:'东莞',en:'Dongguan',ru:'Дунгуань'}, sz:{zh:'深圳',en:'Shenzhen',ru:'Шэньчжэнь'}, zs:{zh:'中山',en:'Zhongshan',ru:'Чжуншань'}, gz:{zh:'广州',en:'Guangzhou',ru:'Гуанчжоу'}};
+function O(cat, no, title, fac, city, qty, planIn, st, comment, cAgo, waitAgo){
+  return {cat, no, title, fac, city, qty, plan:dAgo(-planIn), st, comment, cAt:dAgo(cAgo), wait: waitAgo==null ? null : dAgo(waitAgo)};
+}
+const ORDERS = [
+  O('tech_charge','ZP-001198',{zh:'磁吸充电宝 10000mAh 20W',en:'Magnetic power bank 10000 mAh 20 W',ru:'Магнитный повербанк 10000 мАч 20W'},'PB-07','dg',2000,-4,'problem',
+    {zh:'电芯容量测试不合格（约 8600mAh），工厂在等新电芯，新交期待确认。',en:'Cells failed the capacity test (~8600 mAh). Factory is waiting for new cells, new date to be confirmed.',ru:'Ячейки не прошли тест ёмкости (~8600 мАч). Фабрика ждёт новые ячейки, новая дата уточняется.'},3,1),
+  O('tech_charge','ZP-001231',{zh:'Type-C 转 Type-C 60W 数据线 1 米',en:'Type-C to Type-C 60 W cable, 1 m',ru:'Кабель Type-C → Type-C 60W, 1 м'},'CB-12','sz',5000,-1,'production',
+    {zh:'在等编织线材料，可能延迟 3–4 天。',en:'Waiting for braided cable material, possible 3–4 day delay.',ru:'Ждём материал оплётки, возможна задержка 3–4 дня.'},7,0),
+  O('tech_charge','ZP-001236',{zh:'USB-C 转 Lightning 27W 数据线',en:'USB-C to Lightning 27 W cable',ru:'Кабель USB-C → Lightning 27W'},'CB-12','sz',4000,0,'production',
+    {zh:'生产完成，明天出货。',en:'Production done, ships tomorrow.',ru:'Производство завершено, отгрузка завтра.'},1),
+  O('tech_charge','ZP-001244',{zh:'GaN 65W 充电器 2C1A',en:'GaN 65 W charger 2C1A',ru:'СЗУ GaN 65W, 2×USB-C + USB-A'},'CH-05','sz',3000,2,'production',
+    {zh:'组装完成 70%，后天开始老化测试。',en:'Assembly 70% done, burn-in test starts in 2 days.',ru:'Сборка 70%, через 2 дня — старение.'},2),
+  O('tech_charge','ZP-001255',{zh:'3 合 1 无线充电座 15W',en:'3-in-1 wireless charging stand 15 W',ru:'Зарядная станция 3-в-1, 15W'},'CH-11','dg',1200,15,'placed',
+    {zh:'工厂已确认订单。',en:'Factory confirmed the order.',ru:'Фабрика подтвердила заказ.'},6),
+  O('tech_audio','ZP-001250',{zh:'TWS 降噪耳机',en:'TWS ANC earbuds',ru:'TWS-наушники с ANC'},'AU-14','sz',1500,8,'production',
+    {zh:'PCB 已贴片，正在组装。',en:'PCBs assembled, final assembly in progress.',ru:'Платы смонтированы, идёт сборка.'},3),
+  O('plotter','ZP-001212',{zh:'切膜机水凝胶膜（50 张/包）',en:'Hydrogel film for plotter (50 sheets/pack)',ru:'Гидрогелевая плёнка для плоттера, 50 шт/уп'},'PL-02','gz',50000,-2,'inspection',
+    {zh:'生产完成，明天验货。',en:'Production done, inspection tomorrow.',ru:'Производство завершено, инспекция завтра.'},1),
+  O('tech_gaming','ZP-001239',{zh:'游戏鼠标 6400DPI RGB',en:'Gaming mouse 6400 DPI RGB',ru:'Игровая мышь 6400 DPI, RGB'},'GM-21','dg',2000,1,'production',
+    {zh:'包装在印刷中。',en:'Packaging is being printed.',ru:'Упаковка в печати.'},10,0),
+  O('tech_gaming','ZP-001247',{zh:'87 键机械键盘',en:'87-key mechanical keyboard',ru:'Механическая клавиатура 87 клавиш'},'GM-09','dg',1000,6,'production',
+    {zh:'轴体已到，开始组装。',en:'Switches arrived, assembly started.',ru:'Свичи пришли, сборка идёт.'},4),
+  O('tech_home_office','ZP-001229',{zh:'感应小夜灯',en:'Motion sensor night light',ru:'Ночник с датчиком движения'},'HM-03','zs',2500,-3,'production',
+    {zh:'组装完成 60%。',en:'Assembly 60% done.',ru:'Сборка 60%.'},11,2),
+  O('tech_home_office','ZP-001271',{zh:'USB 加湿器 300ml',en:'USB humidifier 300 ml',ru:'USB-увлажнитель 300 мл'},'HM-05','zs',2000,12,'placed',
+    {zh:'等待定金。',en:'Waiting for the deposit.',ru:'Ждём предоплату.'},5),
+  O('apple','ZP-001260',{zh:'iPhone 17 Pro MagSafe 手机壳',en:'iPhone 17 Pro MagSafe case',ru:'Чехол iPhone 17 Pro с MagSafe'},'AE-30','sz',8000,10,'placed',
+    {zh:'工厂已确认，两天后开始生产。',en:'Confirmed, production starts in 2 days.',ru:'Подтверждено, производство через 2 дня.'},2),
+  O('android','ZP-001262',{zh:'三星 S26 Ultra 防摔壳',en:'Samsung S26 Ultra rugged case',ru:'Противоударный чехол Samsung S26 Ultra'},'AE-30','sz',6000,7,'production',
+    {zh:'外壳注塑完成，后天开始印刷。',en:'Molding done, printing starts in 2 days.',ru:'Литьё готово, печать через 2 дня.'},2),
+  O('glass','ZP-001270',{zh:'iPhone 16 防窥钢化膜',en:'iPhone 16 privacy tempered glass',ru:'Защитное стекло антишпион iPhone 16'},'GL-08','dg',20000,3,'production',
+    {zh:'镀膜完成，正在包装。',en:'Coating done, packing now.',ru:'Покрытие готово, идёт упаковка.'},1),
+  O('tech_auto','ZP-001205',{zh:'车载充电器 45W USB-C',en:'Car charger 45 W USB-C',ru:'Автомобильное ЗУ 45W, USB-C'},'AT-04','sz',3000,-7,'shipped',
+    {zh:'已出货，柜号已发给物流。',en:'Shipped, container No. sent to logistics.',ru:'Отгружено, номер контейнера передан логистике.'},6),
+  O('tech_blogging','ZP-001258',{zh:'无线领夹麦克风 2 合 1',en:'Wireless lavalier mic 2-in-1',ru:'Петличный микрофон беспроводной 2-в-1'},'BL-06','sz',2000,4,'production',
+    {zh:'组装完成 50%，正在测试连接。',en:'Assembly 50% done, testing connection.',ru:'Сборка 50%, тест связи.'},1),
+  O('tech_transport_trends_seasonal','ZP-001263',{zh:'LED 灯串 10 米 USB',en:'LED garland 10 m USB',ru:'LED-гирлянда 10 м, USB'},'TR-02','zs',5000,-2,'ready',
+    {zh:'验货通过，等柜子。',en:'Passed inspection, waiting for a container.',ru:'Инспекция пройдена, ждём контейнер.'},3),
+];
+function oHealth(o){
+  const left = dayDiff(o.plan, NOW), fin = ['inspection','ready','shipped'].includes(o.st);
+  if (o.st==='shipped') return {k:'done', label:t().oh.done};
+  if (o.st==='problem') return {k:'problem', label: left<0 ? t().oh.problem+' · '+t().oLate(-left) : t().oh.problem};
+  if (!fin && left<0) return {k:'late', label:t().oLate(-left)};
+  if (!fin && left<=3) return {k:'risk', label:t().oSoon(left)};
+  return {k:'ok', label: fin ? t().st1c[o.st] : t().oh.ok};
+}
+const OF = {q:'', mine:true};
+function orderCard(o){
+  const h = oHealth(o);
+  return `<article class="card oh-${h.k}">
+    <div class="c-top"><div class="c-title">${L(o.title)}</div><span class="pill op-${h.k}">${h.label}</span></div>
+    <div class="meta"><span class="mono">${o.no}</span><span>${t().factory}: ${o.fac} · ${L(CITY[o.city])}</span><span>${t().qty}: ${o.qty.toLocaleString('en-US')} ${t().pcs}</span></div>
+    <div class="meta"><span>${t().plan}: <b>${fmtD(o.plan)}</b></span><span>${t().status1c}: ${t().st1c[o.st]}</span></div>
+    ${o.wait ? `<div class="owait">⏳ ${t().oWait(fmtD(o.wait))}</div>` : ''}
+    <div class="desc"><small>${t().lastCn} · ${fmtD(o.cAt)}</small>${L(o.comment)}</div>
+  </article>`;
+}
+function renderOrders(){
+  const cats = (OF.mine && user!==LEAD) ? myCats() : Object.keys(CATS);
+  const rank = {problem:0, late:1, risk:2, ok:3, done:4};
+  const groups = cats.map(c=>({c, list: ORDERS.filter(o=>o.cat===c && (!OF.q || (o.no+' '+L(o.title)+' '+o.title.en+' '+o.fac).toLowerCase().includes(OF.q)))
+    .sort((a,b)=>rank[oHealth(a).k]-rank[oHealth(b).k] || a.plan-b.plan)})).filter(g=>g.list.length);
+  const catsHtml = user===LEAD ? `<span>${t().allCats}</span>` : `<span>${t().myCats}</span>${myCats().map(c=>`<span class="chip">${catLabel(c)}</span>`).join('')}`;
+  $('#main').innerHTML = `<div class="me"><b>${t().hello}, ${user}</b>${catsHtml}</div>
+    <div class="onote">ⓘ ${t().oNote}</div>
+    <div class="filters">
+      <input id="o-q" type="search" placeholder="${t().oSearch}" value="${OF.q}" aria-label="${t().oSearch}">
+      ${user===LEAD?'':`<label class="chk"><input type="checkbox" id="o-mine"${OF.mine?' checked':''}> ${t().onlyMine}</label>`}
+    </div>
+    ${groups.length ? groups.map(g=>{ const bad = g.list.filter(o=>['late','problem'].includes(oHealth(o).k)).length;
+      return `<section class="ogrp"><h2>${catLabel(g.c)} <span class="cnt">${g.list.length}</span>${bad?` <span class="pill op-late">${t().oh.late} ${bad}</span>`:''}</h2><div class="grid">${g.list.map(orderCard).join('')}</div></section>`; }).join('')
+      : `<div class="empty">${t().oNone}</div>`}`;
+  $('#o-q').oninput = e=>{ OF.q = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; render(); const el = $('#o-q'); el.focus(); el.setSelectionRange(pos,pos); };
+  const om = $('#o-mine'); if (om) om.onchange = e=>{ OF.mine = e.target.checked; render(); };
+}
+
 let tt; function toast(m){ const el = $('#toast'); el.textContent = m; el.hidden = false; clearTimeout(tt); tt = setTimeout(()=>el.hidden = true, 2400); }
 
 /* тема */
@@ -811,7 +1117,7 @@ $('#theme-btn').onclick = ()=>{ theme = THEMES[(THEMES.indexOf(theme)+1)%3]; sto
 
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ lang = b.dataset.lang; store.set('cs-lang', lang); render(); });
 $('#user').onchange = e=>{ user = e.target.value; store.set('cs-user', user); F.mine = true; F.cat=''; render(); };
-['jobs','tasks','all','how'].forEach(v=>$('#t-'+v).onclick=()=>{ view = v; closeDrawer(); render(); window.scrollTo(0,0); });
+['jobs','tasks','orders','all','how'].forEach(v=>$('#t-'+v).onclick=()=>{ view = v; closeDrawer(); render(); window.scrollTo(0,0); });
 $('#scrim').onclick = closeDrawer;
 document.addEventListener('keydown', e=>{ if (e.key==='Escape') closeDrawer(); });
 

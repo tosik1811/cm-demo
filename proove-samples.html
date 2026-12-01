@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style><title>Proove 样品管理</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: office-desktop first (sidebar nav + task board), collapses to one column on phones. No external fonts: must open in China without VPN. */
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --surface-2:#EDF0F5; --fg:#151A26; --muted:#667089; --line:#DDE1E9;
+  --accent:#2B50D8; --accent-soft:#E3E9FC;
+  --late:#D23A3A; --late-soft:#FBE7E7; --risk:#C27A0E; --risk-soft:#FCF0DA; --ok:#1E8A55; --ok-soft:#E1F3E9; --done:#7A8296; --done-soft:#ECEEF2;
+  --f-body:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Consolas,"Liberation Mono",monospace;
+  --shadow:0 1px 2px rgba(21,26,38,.06),0 4px 14px rgba(21,26,38,.05);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F131C; --surface:#181D29; --surface-2:#212737; --fg:#E8EBF2; --muted:#98A1B7; --line:#2A3142;
+  --accent:#7D98FF; --accent-soft:#232E52;
+  --late:#FF6B6B; --late-soft:#3A1F24; --risk:#F0AE45; --risk-soft:#3A2E17; --ok:#4CCB8A; --ok-soft:#173327; --done:#9AA2B5; --done-soft:#252B38;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F131C; --surface:#181D29; --surface-2:#212737; --fg:#E8EBF2; --muted:#98A1B7; --line:#2A3142;
+  --accent:#7D98FF; --accent-soft:#232E52;
+  --late:#FF6B6B; --late-soft:#3A1F24; --risk:#F0AE45; --risk-soft:#3A2E17; --ok:#4CCB8A; --ok-soft:#173327; --done:#9AA2B5; --done-soft:#252B38;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding-block:10px}
+.toprow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;flex:0 0 auto}
+.brand b{font-size:17px;display:block;line-height:1.2}
+.brand small{color:var(--muted);font-size:12px}
+.demo{display:inline-block;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:11px;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.ctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:7px;padding:5px 10px;font-weight:700;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.userpick{display:flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px 4px 3px 10px}
+.userpick span{font-size:12px;color:var(--muted);white-space:nowrap}
+.userpick select{border:0;background:var(--surface);border-radius:7px;padding:5px 8px;font-weight:700}
+.iconbtn{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:6px 10px;font-weight:700;font-size:13px}
+
+/* nav */
+.layout{display:flex;flex-direction:column;min-height:calc(100vh - 60px)}
+nav.side{display:flex;gap:6px;overflow-x:auto;padding-block:10px;border-bottom:1px solid var(--line);background:var(--surface)}
+nav.side button{border:0;background:transparent;border-radius:10px;padding:8px 12px;font-weight:700;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:8px}
+nav.side button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.badge{background:var(--late);color:#fff;font-size:11px;border-radius:99px;padding:0 7px;line-height:18px}
+main{flex:1;min-width:0;padding-block:16px 40px}
+.me{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.me b{color:var(--fg);font-size:16px}
+.chip{display:inline-block;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:1px 7px;font-size:12px;color:var(--fg);white-space:nowrap}
+.chip.code{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+h2{font-size:15px;margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .cnt{font-size:12px;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.empty{color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:14px;text-align:center}
+
+/* card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px 12px 18px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--stripe,var(--line))}
+.card.st-new{--stripe:var(--accent)} .card.st-ordering,.card.st-send_ua,.card.st-to_ship{--stripe:var(--risk)} .card.st-pm_check,.card.st-shipped{--stripe:var(--done)}
+.card.st-received_ua,.card.st-approved_cn{--stripe:var(--ok)} .card.st-rejected_cn{--stripe:var(--late)}
+.c-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.c-title{font-weight:700;font-size:15px;line-height:1.35;min-width:0}
+.c-title button{all:unset;cursor:pointer}
+.c-title button:hover{color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:12px;align-items:center}
+.mono{font-family:var(--f-mono);font-size:12px}
+.pill{flex:0 0 auto;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.p-new{background:var(--accent-soft);color:var(--accent)} .p-ordering,.p-send_ua,.p-to_ship{background:var(--risk-soft);color:var(--risk)}
+.p-pm_check,.p-shipped{background:var(--done-soft);color:var(--done)} .p-received_ua,.p-approved_cn{background:var(--ok-soft);color:var(--ok)} .p-rejected_cn{background:var(--late-soft);color:var(--late)}
+.stay{font-size:12px;color:var(--muted)} .stay.over{color:var(--late);font-weight:700}
+.file{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:600}
+.file::before{content:"";width:14px;height:16px;border-radius:2px;background:linear-gradient(135deg,var(--ok) 0 70%,var(--ok-soft) 70%);flex:0 0 auto}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.06)}
+.btn.sec{background:var(--surface-2);color:var(--fg);border:1px solid var(--line)}
+.btn.demo{background:transparent;color:var(--muted);border:1px dashed var(--line);font-weight:600}
+.trk{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:8px 10px;min-width:0;flex:1 1 160px}
+.waiting{font-size:12px;color:var(--muted);font-style:italic}
+
+/* filters (all samples) */
+.filters{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px;align-items:center}
+.filters input[type="search"],.filters select{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;min-width:0;height:38px}
+.filters input[type="search"]{flex:1 1 220px;max-width:460px}
+.filters select{flex:0 0 auto}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;flex:0 0 auto;cursor:pointer}
+.chk input{width:16px;height:16px;margin:0;flex:0 0 auto}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,13,20,.35);z-index:20}
+.drawer{position:fixed;left:0;right:0;bottom:0;max-height:90vh;overflow:auto;z-index:21;background:var(--surface);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.2);padding-block:14px calc(22px + env(safe-area-inset-bottom,0px))}
+.drawer h3{font-size:18px;margin:4px 0 6px;line-height:1.3;text-wrap:balance}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:12px 0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600;min-width:0}
+.sec-t{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin:16px 0 6px}
+.desc{background:var(--surface-2);border-radius:12px;padding:10px 12px;white-space:pre-line}
+.desc small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+.orig{margin-top:6px;font-size:12px}
+.orig summary{cursor:pointer;color:var(--accent);font-weight:600}
+.orig div{margin-top:6px;white-space:pre-line;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0 4px}
+.step{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);text-align:center;line-height:1.25}
+.step i{height:6px;border-radius:6px;background:var(--line);display:block}
+.step.on{color:var(--fg)} .step.on i{background:var(--accent)} .step.cur{font-weight:700}
+.branch{font-size:12px;margin-top:6px;padding:6px 10px;border-radius:8px}
+.branch.ok{background:var(--ok-soft);color:var(--ok)} .branch.no{background:var(--late-soft);color:var(--late)}
+.pmnote{background:var(--accent-soft);border-radius:12px;padding:10px 12px}
+.photos{display:flex;flex-wrap:wrap;gap:8px}
+.photos img,.ph{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.ph{display:grid;place-items:center;background:var(--surface-2);color:var(--muted);font-size:11px;text-align:center;padding:6px}
+.upl{display:inline-flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:10px;border:1px dashed var(--line);color:var(--accent);font-weight:700;font-size:12px;cursor:pointer;text-align:center;padding:6px}
+.upl input{display:none}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:12px 1fr;gap:10px;padding-bottom:10px;position:relative}
+.tl li::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot,var(--muted));margin-top:5px}
+.tl li::after{content:"";position:absolute;left:4.5px;top:17px;bottom:0;width:1px;background:var(--line)}
+.tl li:last-child::after{display:none}
+.tl li > div{min-width:0}
+.tl .w{font-size:12px;color:var(--muted)}
+.tl li.cn{--dot:var(--risk)} .tl li.ua{--dot:var(--accent)} .tl li.pm{--dot:var(--ok)}
+
+/* how it works */
+.flow{display:grid;grid-template-columns:1fr;gap:10px;counter-reset:s}
+.fstep{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start}
+.fstep .n{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--surface-2)}
+.fstep.ua .n{background:var(--accent-soft);color:var(--accent)} .fstep.cn .n{background:var(--risk-soft);color:var(--risk)} .fstep.pm .n{background:var(--ok-soft);color:var(--ok)}
+.fstep b{display:block;margin-bottom:2px}
+.fstep small{color:var(--muted)}
+.rules{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:14px}
+.rules h4{margin:0 0 6px}
+.rules ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:var(--c)}
+
+/* задачи */
+.card.jst-new{--stripe:var(--accent)} .card.jst-doing{--stripe:var(--risk)} .card.jst-need_info,.card.jst-answered{--stripe:var(--done)} .card.jst-done{--stripe:var(--ok)}
+.jp-new{background:var(--accent-soft);color:var(--accent)} .jp-doing{background:var(--risk-soft);color:var(--risk)} .jp-need_info,.jp-answered{background:var(--done-soft);color:var(--done)} .jp-done{background:var(--ok-soft);color:var(--ok)}
+.urg{display:inline-block;background:var(--late);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:4px;vertical-align:1px}
+.due{font-size:12px;color:var(--muted)} .due.over{color:var(--late);font-weight:700} .due.soon{color:var(--risk);font-weight:700}
+.donebox{margin-top:18px}
+.donebox > summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+.donebox > summary::-webkit-details-marker{display:none}
+.donebox > summary::before{content:"›";display:inline-block;width:12px;color:var(--muted);font-size:18px;transition:transform .15s}
+.donebox[open] > summary::before{transform:rotate(90deg)}
+.donebox > .grid{margin-top:10px}
+.msgs{display:flex;flex-direction:column;gap:8px}
+.m{background:var(--surface-2);border-radius:12px;padding:8px 11px;max-width:92%;white-space:pre-line}
+.m.cn{background:var(--risk-soft);align-self:flex-end}
+.m small{display:block;color:var(--muted);font-size:11px;margin-bottom:2px;white-space:normal}
+.reply{width:100%;min-height:84px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px;resize:vertical}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;z-index:30;max-width:90vw}
+
+@media (min-width:900px){
+  .layout{flex-direction:row}
+  nav.side{flex-direction:column;width:210px;flex:0 0 210px;border-bottom:0;border-right:1px solid var(--line);padding:16px 10px;overflow:visible;position:sticky;top:61px;height:calc(100vh - 61px)}
+  nav.side button{justify-content:space-between}
+  main{padding-left:24px;padding-right:max(24px,env(safe-area-inset-right,0px))}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+  .flow{grid-template-columns:repeat(3,1fr)}
+  .scrim{background:rgba(10,13,20,.2)}
+  .drawer{left:auto;top:0;bottom:0;width:min(560px,46vw);max-height:none;border-radius:0;border-left:1px solid var(--line);padding-block:calc(16px + env(safe-area-inset-top,0px)) 24px}
+}
+@media (prefers-reduced-motion:no-preference){.drawer{animation:dr .2s ease-out}@keyframes dr{from{opacity:.5;transform:translateY(20px)}to{opacity:1;transform:none}}}
+</style>
+
+<header class="top wrap">
+  <div class="toprow">
+    <div class="brand"><div class="logo">P</div><div><b id="app-name">Proove 样品管理</b><small id="app-sub"></small></div></div>
+    <div class="ctrls">
+      <div class="seg" role="group" aria-label="Language"><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="ru">RU</button></div>
+      <label class="userpick"><span id="lbl-user"></span><select id="user"></select></label>
+      <button type="button" class="iconbtn" id="theme-btn"></button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="side wrap" role="tablist">
+    <button type="button" role="tab" id="t-jobs" aria-selected="true"><span id="lbl-jobs"></span><span class="badge" id="b-jobs"></span></button>
+    <button type="button" role="tab" id="t-tasks" aria-selected="false"><span id="lbl-tasks"></span><span class="badge" id="b-tasks"></span></button>
+    <button type="button" role="tab" id="t-all" aria-selected="false"><span id="lbl-all"></span></button>
+    <button type="button" role="tab" id="t-how" aria-selected="false"><span id="lbl-how"></span></button>
+  </nav>
+  <main class="wrap" id="main"></main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="drawer wrap" id="drawer" role="dialog" aria-modal="true" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ---------- справочники ---------- */
+const CATS = {
+  tech_charge:{zh:'充电',en:'Charging',ru:'Зарядки'},
+  tech_audio:{zh:'音频',en:'Audio',ru:'Аудио'},
+  tech_gaming:{zh:'游戏外设',en:'Gaming',ru:'Гейминг'},
+  tech_auto:{zh:'车载',en:'Auto',ru:'Авто'},
+  tech_blogging:{zh:'直播拍摄',en:'Blogging',ru:'Блогинг'},
+  tech_transport_trends_seasonal:{zh:'潮流季节品',en:'Trends & seasonal',ru:'Тренды / сезон'},
+  apple:{zh:'苹果配件',en:'Apple',ru:'Apple'},
+  android:{zh:'安卓配件',en:'Android',ru:'Android'},
+  plotter:{zh:'切膜机',en:'Plotter',ru:'Плоттеры'},
+  tech_home_office:{zh:'家居办公',en:'Home & office',ru:'Дом и офис'},
+  glass:{zh:'钢化膜',en:'Glass',ru:'Стёкла'},
+};
+const BUYERS = {
+  'Mr.Chen':['tech_audio','tech_charge','plotter'],
+  'Marvin':['tech_gaming'],
+  'Panda.Ma':['tech_blogging','tech_transport_trends_seasonal'],
+  'Mia':['tech_auto'],
+  'Lily':['tech_home_office'],
+  'Xiao Zhan':['apple','android'],
+  'Xiao Liao':['glass'],
+};
+const LEAD = 'Mickey';   // руководитель китайского офиса: видит всё
+const PM_OF = c => ['tech_auto','tech_blogging','tech_transport_trends_seasonal','tech_home_office'].includes(c) ? 'Arthur' : 'Anatolii';
+const buyerOf = c => Object.keys(BUYERS).find(b=>BUYERS[b].includes(c)) || '—';
+const STEP_OF = {new:0, ordering:1, pm_check:2, send_ua:3, to_ship:3, shipped:4, received_ua:5, approved_cn:2, rejected_cn:2};
+const LIMIT = {new:1, ordering:10, pm_check:3, send_ua:2, to_ship:3, shipped:14}; // норма дней на шаг
+const BUYER_ACTION = ['new','ordering','send_ua','to_ship'];
+const WAIT_OTHERS = ['pm_check','shipped'];
+
+/* ---------- тексты ---------- */
+const T = {
+  zh:{sub:'中国办公室 · 样品流程',demo:'原型 · 演示数据',user:'演示：当前用户',lead:'办公室主管（全部）',tasks:'我的任务',all:'全部样品',how:'流程说明',
+      hello:'你好',myCats:'我负责的品类：',allCats:'可查看全部品类',needMe:'需要我处理',waitOthers:'等待他人',noTasks:'暂无需要处理的任务 👌',noWait:'没有',
+      st:{new:'待接单',ordering:'采购中',pm_check:'PM 检查中',send_ua:'需发往乌克兰',to_ship:'待发货',shipped:'已发往乌克兰',received_ua:'乌克兰已收到',approved_cn:'中国已确认通过',rejected_cn:'中国已拒绝'},
+      steps:['新申请','采购中','PM 检查','待发货','已发货','乌克兰收到'],
+      take:'接单',received:'已到办公室，交给 PM',toShip:'已准备好，待发货',shipped:'确认已发货',trk:'快递单号（可选）',
+      waitPm:'等待 PM 检查',waitUa:'等待乌克兰确认收到',
+      pmSim:'演示：模拟 PM 决定',pmSend:'发往乌克兰',pmOk:'中国确认通过',pmNo:'拒绝',pmRework:'返工（下一轮）',uaSim:'演示：乌克兰确认收到',
+      id:'编号',round:n=>`第 ${n} 轮`,qty:'数量',requester:'申请人',pm:'PM',buyer:'采购',created:'创建时间',cat:'品类',tracking:'快递单号',
+      stay:n=>`本步骤已停留 ${n} 天`,over:'超时',desc:'需求说明',autoTr:'自动翻译（原文为俄语）',orig:'查看原文',file:'附件',photos:'照片',addPhoto:'＋ 添加照片',pmNote:'PM 意见',history:'记录',close:'关闭',
+      search:'搜索：产品、编号',allSt:'全部状态',allC:'全部品类',onlyMine:'只看我的品类',none:'没有符合条件的样品',
+      dl:'演示：下载附件',done:'已更新，并已通知下一位',pcs:'个',days:'天',ago:n=>n===0?'今天':`${n} 天前`,
+      howTitle:'样品流程：谁做什么',legend:{ua:'乌克兰 品类经理',cn:'中国 采购',pm:'中国 PM'},
+      flow:[['ua','品类经理提交申请','在 Telegram 机器人里上传文件（规格表 / 图片），写明需求和数量。系统自动翻译成中文。'],
+            ['cn','采购接单','负责该品类的采购收到通知，点击「接单」，向工厂下单。'],
+            ['cn','样品到办公室','收到样品后点击「已到办公室」，交给 PM 检查。'],
+            ['pm','PM 检查并决定','发往乌克兰 / 中国确认通过 / 拒绝 / 返工。可附照片和意见。'],
+            ['cn','发货','如需发往乌克兰：点击「待发货」，发出后点击「已发货」，可填快递单号。'],
+            ['ua','乌克兰确认收到','品类经理确认收到并给出结论。']],
+      rules:'规则',rulesList:['订单和交期仍然只在 1C 里维护，本系统只管理样品，不需要重复录入。','每个采购只看到自己负责的品类；办公室主管可以看到全部。','每一步都有时限，超时会标红，并出现在每日汇总里。','新任务提醒：网站上的红点；邮件或企业微信通知（待定）。','品类经理用俄语填写，系统自动翻译成中文；随时可以查看原文。']},
+  en:{sub:'China office · Sample workflow',demo:'Prototype · demo data',user:'Demo: current user',lead:'Office lead (all)',tasks:'My tasks',all:'All samples',how:'How it works',
+      hello:'Hi',myCats:'My categories:',allCats:'Can see all categories',needMe:'Needs my action',waitOthers:'Waiting for others',noTasks:'Nothing to do right now 👌',noWait:'None',
+      st:{new:'New request',ordering:'Ordering',pm_check:'PM checking',send_ua:'Send to Ukraine',to_ship:'Waiting for shipment',shipped:'Shipped to Ukraine',received_ua:'Received in Ukraine',approved_cn:'Approved in China',rejected_cn:'Rejected in China'},
+      steps:['Request','Ordering','PM check','To ship','Shipped','Received UA'],
+      take:'Take it',received:'Received in office → to PM',toShip:'Ready, waiting for shipment',shipped:'Mark as shipped',trk:'Tracking number (optional)',
+      waitPm:'Waiting for PM check',waitUa:'Waiting for Ukraine to confirm',
+      pmSim:'Demo: simulate PM decision',pmSend:'Send to Ukraine',pmOk:'Approve in China',pmNo:'Reject',pmRework:'Rework (next round)',uaSim:'Demo: Ukraine received',
+      id:'ID',round:n=>`Round ${n}`,qty:'Qty',requester:'Requested by',pm:'PM',buyer:'Buyer',created:'Created',cat:'Category',tracking:'Tracking',
+      stay:n=>`${n} days in this step`,over:'Overdue',desc:'Request details',autoTr:'Auto-translated (original in Russian)',orig:'Show original',file:'Attachment',photos:'Photos',addPhoto:'+ Add photo',pmNote:'PM comment',history:'History',close:'Close',
+      search:'Search: product, ID',allSt:'All statuses',allC:'All categories',onlyMine:'Only my categories',none:'No samples match',
+      dl:'Demo: download attachment',done:'Updated, next person notified',pcs:'pcs',days:'days',ago:n=>n===0?'today':`${n} days ago`,
+      howTitle:'Sample workflow: who does what',legend:{ua:'Ukraine category manager',cn:'China buyer',pm:'China PM'},
+      flow:[['ua','Category manager requests','Uploads a file (spec / photos) in the Telegram bot, writes what is needed and qty. Auto-translated to Chinese.'],
+            ['cn','Buyer takes it','The buyer for this category gets a notice, clicks “Take it” and orders from the factory.'],
+            ['cn','Sample arrives','Clicks “Received in office” and hands it to the PM.'],
+            ['pm','PM checks and decides','Send to Ukraine / approve in China / reject / rework. Can add photos and a comment.'],
+            ['cn','Shipping','If it goes to Ukraine: “Waiting for shipment”, then “Shipped” with optional tracking.'],
+            ['ua','Ukraine confirms','The category manager confirms receipt and gives the verdict.']],
+      rules:'Rules',rulesList:['Orders and dates stay in 1C only. This system is just for samples, no double entry.','Each buyer sees only their categories; the office lead sees all.','Every step has a time limit; overdue steps turn red and go into the daily summary.','New task alerts: red badge on the site; email or WeCom (to be decided).','Managers write in Russian, the system translates to Chinese; the original is always one click away.']},
+  ru:{sub:'Китайский офис · образцы',demo:'Прототип · демо-данные',user:'Демо: пользователь',lead:'Руководитель офиса (всё)',tasks:'Мои задачи',all:'Все образцы',how:'Как это работает',
+      hello:'Привет',myCats:'Мои категории:',allCats:'Видит все категории',needMe:'Нужно моё действие',waitOthers:'Ждём других',noTasks:'Задач нет 👌',noWait:'Нет',
+      st:{new:'Новый запрос',ordering:'Заказывается',pm_check:'Проверка PM',send_ua:'Отправить в Украину',to_ship:'Ожидает отправки',shipped:'Отправлен в Украину',received_ua:'Получен в Украине',approved_cn:'Одобрен в Китае',rejected_cn:'Отклонён в Китае'},
+      steps:['Запрос','Заказ','Проверка PM','К отправке','Отправлен','Получен UA'],
+      take:'Беру в работу',received:'Получил в офисе → PM',toShip:'Готов, ждёт отправки',shipped:'Отправлено',trk:'Трек-номер (необязательно)',
+      waitPm:'Ждём проверку PM',waitUa:'Ждём подтверждения из Украины',
+      pmSim:'Демо: решение PM',pmSend:'Отправить в Украину',pmOk:'Одобрить в Китае',pmNo:'Отклонить',pmRework:'Доработка (новый круг)',uaSim:'Демо: Украина получила',
+      id:'Номер',round:n=>`Круг ${n}`,qty:'Кол-во',requester:'Запросил',pm:'PM',buyer:'Закупщик',created:'Создан',cat:'Категория',tracking:'Трек',
+      stay:n=>`${n} дн. на этом шаге`,over:'Просрочено',desc:'Что нужно',autoTr:'Оригинал от КМ',orig:'Показать оригинал',file:'Файл',photos:'Фото',addPhoto:'+ Фото',pmNote:'Комментарий PM',history:'История',close:'Закрыть',
+      search:'Поиск: товар, номер',allSt:'Все статусы',allC:'Все категории',onlyMine:'Только мои категории',none:'Ничего не найдено',
+      dl:'Демо: скачать файл',done:'Обновлено, следующий уведомлён',pcs:'шт',days:'дн.',ago:n=>n===0?'сегодня':`${n} дн. назад`,
+      howTitle:'Путь образца: кто что делает',legend:{ua:'КМ в Украине',cn:'Закупщик в Китае',pm:'PM в Китае'},
+      flow:[['ua','КМ создаёт запрос','В Telegram-боте прикладывает файл (ТЗ / фото), пишет что нужно и сколько. Текст автоматически переводится на китайский.'],
+            ['cn','Закупщик берёт в работу','Закупщик категории получает уведомление, жмёт «Беру в работу» и заказывает у фабрики.'],
+            ['cn','Образец в офисе','Жмёт «Получил в офисе» и отдаёт PM на проверку.'],
+            ['pm','PM проверяет и решает','Отправить в Украину / одобрить в Китае / отклонить / доработка. Можно приложить фото и комментарий.'],
+            ['cn','Отправка','Если в Украину: «Ожидает отправки», потом «Отправлено» с трек-номером.'],
+            ['ua','Украина подтверждает','КМ подтверждает получение и выносит решение.']],
+      rules:'Правила',rulesList:['Заказы и даты по-прежнему только в 1С. Здесь только образцы, двойного ввода нет.','Каждый закупщик видит только свои категории, руководитель офиса — всё.','У каждого шага есть норма по дням: просрочка подсвечивается красным и идёт в утреннюю сводку.','Уведомления: красный счётчик на сайте; почта или WeCom — решим.','КМ пишет по-русски, система переводит на китайский, оригинал всегда рядом.']},
+};
+
+/* ---------- демо-данные (даты относительно сегодняшнего дня) ---------- */
+const NOW = new Date();
+const dAgo = n => { const x = new Date(NOW); x.setDate(x.getDate()-n); return x; };
+const fmtD = x => `${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+const fmtDT = x => `${fmtD(x)} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;
+let seq = 240;
+function S(cat, km, title, desc, qty, file, status, since, created, extra={}){
+  const s = {id:'S-'+(seq++), round:1, cat, km, title, desc, qty, file, status, since:dAgo(since), created:dAgo(created), pm:PM_OF(cat), buyer:buyerOf(cat), photos:[], history:[], tracking:'', ...extra};
+  s.history.push({t:dAgo(created), who:km, side:'ua', key:'h_created'});
+  return s;
+}
+const samples = [
+  S('tech_charge','KM Charge 1',{zh:'磁吸充电宝 5000mAh 20W（新电芯）',en:'Magnetic power bank 5000mAh 20W (new cell)',ru:'Магнитный повербанк 5000 мАч 20W (новая ячейка)'},
+    {zh:'需要 3 个样品，电芯换成 A 品，外壳颜色：黑、白、蓝。请工厂提供电芯规格书和容量测试报告。',en:'Need 3 samples with grade-A cells. Housing colors: black, white, blue. Ask the factory for the cell datasheet and capacity test report.',ru:'Нужно 3 образца, ячейка класса A. Цвета корпуса: чёрный, белый, синий. Попросить у фабрики даташит на ячейку и отчёт о тесте ёмкости.'},
+    3,'Spec_PB5000_v2.xlsx','new',0,0),
+  S('tech_audio','KM Audio',{zh:'TWS 降噪耳机 新款外壳',en:'TWS ANC earbuds, new housing',ru:'TWS-наушники с ANC, новый корпус'},
+    {zh:'对比两家工厂的样品，各 2 个。重点看降噪效果和充电盒做工。',en:'Compare samples from two factories, 2 each. Focus on ANC and case build quality.',ru:'Сравнить образцы двух фабрик, по 2 шт. Главное — шумоподавление и качество кейса.'},
+    4,'TWS_ANC_compare.xlsx','ordering',4,5,{history:[]}),
+  S('plotter','KM Plotter',{zh:'水凝胶膜 新供应商',en:'Hydrogel film, new supplier',ru:'Гидрогелевая плёнка, новый поставщик'},
+    {zh:'需要 50 张样品，测试与我们切膜机的兼容性。',en:'Need 50 sheets to test compatibility with our plotters.',ru:'Нужно 50 листов, проверить совместимость с нашими плоттерами.'},
+    50,'Hydrogel_supplier_B.pdf','pm_check',1,9),
+  S('tech_gaming','KM Gaming',{zh:'游戏鼠标 6400DPI 外壳改模',en:'Gaming mouse 6400 DPI, modified shell',ru:'Игровая мышь 6400 DPI, доработанный корпус'},
+    {zh:'新外壳 + 新标志位置，2 个样品。确认侧键手感。',en:'New shell and new logo position, 2 samples. Check side button feel.',ru:'Новый корпус и новое место логотипа, 2 образца. Проверить ход боковых кнопок.'},
+    2,'Mouse_shell_v3.zip','ordering',12,13),
+  S('tech_gaming','KM Gaming',{zh:'机械键盘 87 键 新轴体',en:'Mechanical keyboard 87 keys, new switches',ru:'Механическая клавиатура 87, новые свичи'},
+    {zh:'用红轴替换青轴，1 个样品。',en:'Replace blue switches with red, 1 sample.',ru:'Заменить синие свичи на красные, 1 образец.'},
+    1,'KB87_switch.xlsx','send_ua',1,11),
+  S('tech_blogging','KM Blogging',{zh:'无线领夹麦克风 2 合 1',en:'Wireless lavalier mic 2-in-1',ru:'Петличный микрофон беспроводной 2-в-1'},
+    {zh:'需要带降噪的版本，2 套。',en:'Need the version with noise reduction, 2 sets.',ru:'Нужна версия с шумоподавлением, 2 комплекта.'},
+    2,'Lav_mic_2in1.xlsx','to_ship',2,14),
+  S('tech_transport_trends_seasonal','KM Trends',{zh:'LED 圣诞灯串 10 米',en:'LED garland 10 m',ru:'LED-гирлянда 10 м'},
+    {zh:'暖光和彩光各 1 条，检查插头和包装。',en:'One warm and one multicolor, check the plug and packaging.',ru:'По одной тёплой и цветной, проверить штекер и упаковку.'},
+    2,'Garland_10m.xlsx','new',2,2),
+  S('tech_auto','KM Auto',{zh:'车载充电器 45W 新外观',en:'Car charger 45W, new design',ru:'Автомобильное ЗУ 45W, новый дизайн'},
+    {zh:'3 个样品，金属外壳。',en:'3 samples, metal housing.',ru:'3 образца, металлический корпус.'},
+    3,'Car_45W.xlsx','shipped',5,20,{tracking:'SF1402556789'}),
+  S('tech_home_office','KM Home Office',{zh:'感应小夜灯',en:'Motion sensor night light',ru:'Ночник с датчиком движения'},
+    {zh:'检查感应距离和电池续航，2 个。',en:'Check sensor range and battery life, 2 pcs.',ru:'Проверить дальность датчика и время работы, 2 шт.'},
+    2,'Night_light.pdf','approved_cn',3,12,{pmNote:{zh:'感应距离 4 米，达标。中国确认通过，不需要寄样。',en:'Sensor range 4 m, OK. Approved in China, no need to ship.',ru:'Дальность 4 м, норма. Одобрено в Китае, отправка не нужна.'}}),
+  S('apple','KM Apple',{zh:'iPhone 17 Pro MagSafe 手机壳 新颜色',en:'iPhone 17 Pro MagSafe case, new colors',ru:'Чехол iPhone 17 Pro MagSafe, новые цвета'},
+    {zh:'5 个颜色各 1 个，核对色卡。',en:'One of each of 5 colors, check against the color card.',ru:'По одному каждого из 5 цветов, сверить с цветовой картой.'},
+    5,'Case_17Pro_colors.xlsx','ordering',3,4),
+  S('android','KM Android',{zh:'三星 S26 Ultra 防摔壳',en:'Samsung S26 Ultra rugged case',ru:'Противоударный чехол Samsung S26 Ultra'},
+    {zh:'2 个样品，测试跌落。',en:'2 samples, drop test.',ru:'2 образца, тест на падение.'},
+    2,'S26U_case.xlsx','rejected_cn',2,10,{pmNote:{zh:'边框太软，跌落后变形。请工厂换材料后重新送样。',en:'Frame too soft, deforms after a drop. Factory should change material and resend.',ru:'Рамка слишком мягкая, деформируется после падения. Фабрике сменить материал и прислать заново.'}}),
+  S('tech_charge','KM Charge 2',{zh:'3 合 1 无线充电座',en:'3-in-1 wireless charging stand',ru:'Зарядная станция 3-в-1'},
+    {zh:'检查发热，1 个样品。',en:'Check heating, 1 sample.',ru:'Проверить нагрев, 1 образец.'},
+    1,'Stand_3in1.xlsx','received_ua',1,25,{tracking:'SF1398800123'}),
+  S('glass','KM Glass',{zh:'iPhone 17 / 三星 S26 钢化膜 防窥款',en:'Privacy tempered glass for iPhone 17 / Samsung S26',ru:'Защитное стекло антишпион для iPhone 17 / Samsung S26'},
+    {zh:'两个型号各 10 片，检查防窥角度、边缘和贴合度。',en:'10 pcs of each model. Check privacy angle, edges and fit.',ru:'По 10 шт. каждой модели. Проверить угол антишпиона, края и прилегание.'},
+    20,'Privacy_glass_17_S26.xlsx','new',1,1),
+  S('glass','KM Glass',{zh:'iPad 钢化膜 类纸膜',en:'Paper-like screen protector for iPad',ru:'Плёнка-бумага для iPad'},
+    {zh:'3 个尺寸各 2 片，比较书写手感。',en:'3 sizes, 2 pcs each. Compare writing feel.',ru:'3 размера по 2 шт. Сравнить ощущение при письме.'},
+    6,'iPad_paperlike.xlsx','to_ship',1,9),
+  S('tech_gaming','KM Gaming',{zh:'游戏耳机 7.1 白色款',en:'Gaming headset 7.1, white',ru:'Игровые наушники 7.1, белые'},
+    {zh:'白色外壳，线长加到 2 米，2 个样品。',en:'White housing, cable extended to 2 m, 2 samples.',ru:'Белый корпус, кабель 2 м, 2 образца.'},
+    2,'Headset71_white.xlsx','new',0,0),
+  S('tech_blogging','KM Blogging',{zh:'18 寸补光灯 + 三脚架',en:'18" ring light + tripod',ru:'Кольцевая лампа 18" + штатив'},
+    {zh:'带蓝牙遥控，2 套。',en:'With Bluetooth remote, 2 sets.',ru:'С Bluetooth-пультом, 2 комплекта.'},
+    2,'Ringlight18.pdf','ordering',6,7),
+  S('tech_auto','KM Auto',{zh:'磁吸车载支架（加强磁铁）',en:'Magnetic car holder (stronger magnet)',ru:'Магнитный автодержатель (усиленный магнит)'},
+    {zh:'换成 N52 磁铁，3 个样品，测试颠簸路面。',en:'Switch to N52 magnets, 3 samples, test on bumpy roads.',ru:'Магнит N52, 3 образца, проверить на неровной дороге.'},
+    3,'Holder_N52.xlsx','pm_check',2,8),
+  S('tech_auto','KM Auto',{zh:'车载充气泵 数显款',en:'Car tire inflator, digital display',ru:'Автомобильный компрессор с дисплеем'},
+    {zh:'1 个样品，确认充气速度和噪音。',en:'1 sample, check inflation speed and noise.',ru:'1 образец, проверить скорость накачки и шум.'},
+    1,'Inflator.pdf','new',1,1),
+  S('tech_home_office','KM Home Office',{zh:'USB 加湿器 300ml',en:'USB humidifier 300 ml',ru:'USB-увлажнитель 300 мл'},
+    {zh:'白色和绿色各 1 个。',en:'One white, one green.',ru:'По одному: белый и зелёный.'},
+    2,'Humidifier.xlsx','ordering',2,3),
+  S('tech_home_office','Ruslan',{zh:'无线充电台灯',en:'Desk lamp with wireless charging',ru:'Настольная лампа с беспроводной зарядкой'},
+    {zh:'15W 无线充电，1 个样品，确认是否能加我们的标志。',en:'15 W wireless charging, 1 sample, check if our logo can be added.',ru:'Беспроводная зарядка 15 Вт, 1 образец, проверить нанесение логотипа.'},
+    1,'Lamp_wireless.pdf','send_ua',1,12),
+  S('apple','KM Apple',{zh:'iPad Air 保护套 新材质',en:'iPad Air folio case, new materials',ru:'Чехол-книжка iPad Air, новые материалы'},
+    {zh:'皮质和硅胶各 1 个。',en:'One leather, one silicone.',ru:'По одному: кожа и силикон.'},
+    2,'iPadAir_case.xlsx','new',0,0),
+  S('glass','KM Glass',{zh:'iPhone 17 Pro 镜头保护膜',en:'iPhone 17 Pro camera lens protector',ru:'Защита камеры iPhone 17 Pro'},
+    {zh:'3 个颜色，每种 5 片。',en:'3 colors, 5 pcs each.',ru:'3 цвета по 5 шт.'},
+    15,'Lens_17Pro.xlsx','pm_check',1,7),
+];
+// дорисовать историю по статусу, чтобы карточки выглядели живыми
+samples.forEach(s=>{
+  const order = ['new','ordering','pm_check','send_ua','to_ship','shipped','received_ua'];
+  const add = (key, who, side, extra) => s.history.push({t:s.since, who, side, key, ...extra});
+  if (s.status==='approved_cn' || s.status==='rejected_cn'){ add('h_take', s.buyer, 'cn'); add('h_received', s.buyer, 'cn'); add('h_'+s.status, s.pm, 'pm'); return; }
+  const idx = order.indexOf(s.status);
+  const map = {1:['h_take','cn',s.buyer],2:['h_received','cn',s.buyer],3:['h_send_ua','pm',s.pm],4:['h_to_ship','cn',s.buyer],5:['h_shipped','cn',s.buyer],6:['h_received_ua','ua',s.km]};
+  for (let i=1;i<=idx;i++){ const [k,side,who] = map[i]; add(k, who, side); }
+});
+
+const H = {
+  zh:{h_created:'创建了样品申请',h_take:'接单，开始向工厂下单',h_received:'样品到办公室，已交给 PM',h_send_ua:'PM：发往乌克兰',h_approved_cn:'PM：中国确认通过',h_rejected_cn:'PM：拒绝',h_rework:'PM：返工，开始新一轮',h_to_ship:'已准备好，待发货',h_shipped:'已发货',h_received_ua:'乌克兰已收到',h_photo:'添加了照片'},
+  en:{h_created:'created the sample request',h_take:'took it, ordering from factory',h_received:'sample in office, handed to PM',h_send_ua:'PM: send to Ukraine',h_approved_cn:'PM: approved in China',h_rejected_cn:'PM: rejected',h_rework:'PM: rework, new round',h_to_ship:'ready, waiting for shipment',h_shipped:'shipped',h_received_ua:'received in Ukraine',h_photo:'added a photo'},
+  ru:{h_created:'создал запрос на образец',h_take:'взял в работу, заказывает у фабрики',h_received:'образец в офисе, передан PM',h_send_ua:'PM: отправить в Украину',h_approved_cn:'PM: одобрено в Китае',h_rejected_cn:'PM: отклонено',h_rework:'PM: доработка, новый круг',h_to_ship:'готов, ждёт отправки',h_shipped:'отправлено',h_received_ua:'получено в Украине',h_photo:'добавил фото'},
+};
+
+/* ---------- задачи: тексты ---------- */
+const TJ = {
+  zh:{tasks:'我的样品', jobs:'任务',
+      jst:{new:'新任务',doing:'进行中',need_info:'等待品类经理回复',answered:'已回复，待确认',done:'已完成'},
+      jtype:{price:'询价',factory:'找工厂',info:'产品信息',photo:'照片 / 视频',issue:'工厂问题',other:'其他'},
+      jStart:'开始处理', jSubmit:'提交结果', jAsk:'向品类经理提问', jPh:'填写结果或问题（系统会自动翻译成俄语）', jAttach:'＋ 附件', jOpen:'查看',
+      kmDone:'演示：品类经理确认完成', kmMore:'演示：品类经理要求补充', kmAnswer:'演示：品类经理已回复',
+      due:'截止', left:n=> n>0 ? `还剩 ${n} 天` : (n===0 ? '今天截止' : `已超时 ${-n} 天`), urgent:'紧急', from:'来自', assignee:'负责人', cc:'抄送 PM',
+      convo:'沟通记录', jWait:'等待品类经理', jDone:'最近完成', jNone:'暂无需要处理的任务 👌', allTypes:'全部类型', needText:'请先写内容', attached:'演示：附件已添加',
+      kmMoreText:'谢谢！还需要 5000 个的价格和交期。', kmAnswerText:'按 3000 个计算，含彩盒包装。', kmDoneText:'收到，谢谢！',
+      jsearch:'搜索：任务、编号、品类经理',
+      howJobs:'任务流程：不再遗忘',
+      jflow:[['ua','品类经理发任务','乌克兰的品类经理在 Telegram 机器人里写任务和截止日期，可以附文件。系统自动翻译成中文，自动分配给该品类的采购，同时抄送 PM。'],
+             ['cn','采购开始处理','点击「开始处理」。任务会一直留在列表里，直到品类经理确认完成，不会遗漏。'],
+             ['cn','提问或提交结果','有不清楚的地方就点「向品类经理提问」；完成后点「提交结果」，可以附文件和照片。回复会自动翻译成俄语。'],
+             ['ua','品类经理确认','品类经理确认完成，或者要求补充。超时的任务会标红，并出现在每日汇总里。']]},
+  en:{tasks:'My samples', jobs:'Tasks',
+      jst:{new:'New',doing:'In progress',need_info:'Waiting for KM answer',answered:'Answered, awaiting KM',done:'Done'},
+      jtype:{price:'Price quote',factory:'Find factory',info:'Product info',photo:'Photos / video',issue:'Factory issue',other:'Other'},
+      jStart:'Start', jSubmit:'Submit result', jAsk:'Ask KM a question', jPh:'Write the result or question (auto-translated to Russian)', jAttach:'+ Attach', jOpen:'Open',
+      kmDone:'Demo: KM confirms done', kmMore:'Demo: KM asks for more', kmAnswer:'Demo: KM answered',
+      due:'Due', left:n=> n>0 ? `${n} days left` : (n===0 ? 'due today' : `${-n} days overdue`), urgent:'Urgent', from:'From', assignee:'Assignee', cc:'PM (copy)',
+      convo:'Conversation', jWait:'Waiting for KM', jDone:'Recently done', jNone:'Nothing to do right now 👌', allTypes:'All types', needText:'Write something first', attached:'Demo: file attached',
+      kmMoreText:'Thanks! Also need the price and lead time for 5000 pcs.', kmAnswerText:'Calculate for 3000 pcs, with color box.', kmDoneText:'Got it, thanks!',
+      jsearch:'Search: task, ID, KM',
+      howJobs:'Task workflow: nothing gets lost',
+      jflow:[['ua','KM sends a task','Writes the task and due date in the Telegram bot, can attach files. Auto-translated to Chinese, auto-assigned to the buyer of that category, PM gets a copy.'],
+             ['cn','Buyer starts','Clicks “Start”. The task stays in the list until the KM confirms it, so it cannot get lost.'],
+             ['cn','Ask or submit','If unclear: “Ask KM a question”. When done: “Submit result” with files or photos. Replies are auto-translated to Russian.'],
+             ['ua','KM confirms','The KM confirms or asks for more. Overdue tasks turn red and go into the daily summary.']]},
+  ru:{tasks:'Мои образцы', jobs:'Задачи',
+      jst:{new:'Новая',doing:'В работе',need_info:'Ждём ответ КМ',answered:'Ответ отправлен, ждём КМ',done:'Выполнена'},
+      jtype:{price:'Узнать цену',factory:'Найти фабрику',info:'Инфо о товаре',photo:'Фото / видео',issue:'Проблема с фабрикой',other:'Другое'},
+      jStart:'Взять в работу', jSubmit:'Отправить результат', jAsk:'Задать вопрос КМ', jPh:'Результат или вопрос (переведётся на русский)', jAttach:'+ Файл', jOpen:'Открыть',
+      kmDone:'Демо: КМ подтвердил', kmMore:'Демо: КМ просит доработать', kmAnswer:'Демо: КМ ответил',
+      due:'Срок', left:n=> n>0 ? `осталось ${n} дн.` : (n===0 ? 'срок сегодня' : `просрочено на ${-n} дн.`), urgent:'Срочно', from:'От', assignee:'Исполнитель', cc:'PM (копия)',
+      convo:'Переписка', jWait:'Ждём КМ', jDone:'Недавно выполнены', jNone:'Задач нет 👌', allTypes:'Все типы', needText:'Сначала напиши текст', attached:'Демо: файл прикреплён',
+      kmMoreText:'Спасибо! Нужна ещё цена и срок на 5000 шт.', kmAnswerText:'Считай на 3000 шт, с цветной коробкой.', kmDoneText:'Принято, спасибо!',
+      jsearch:'Поиск: задача, номер, КМ',
+      howJobs:'Путь задачи: больше ничего не теряется',
+      jflow:[['ua','КМ ставит задачу','Пишет задачу и срок в Telegram-боте, может приложить файлы. Задача переводится на китайский, сама попадает закупщику категории, PM получает копию.'],
+             ['cn','Закупщик берёт в работу','Жмёт «Взять в работу». Задача висит в списке, пока КМ не подтвердит, — потерять её нельзя.'],
+             ['cn','Вопрос или результат','Если непонятно — «Задать вопрос КМ». Когда готово — «Отправить результат» с файлами или фото. Ответ переводится на русский.'],
+             ['ua','КМ подтверждает','КМ подтверждает или просит доработать. Просроченные задачи красные и попадают в утреннюю сводку.']]},
+};
+Object.keys(TJ).forEach(l=>Object.assign(T[l], TJ[l]));
+
+/* ---------- задачи: демо-данные ---------- */
+const dayDiff = (a,b) => Math.round((new Date(a.getFullYear(),a.getMonth(),a.getDate()) - new Date(b.getFullYear(),b.getMonth(),b.getDate()))/86400000);
+let jseq = 101;
+function J(cat, km, type, title, desc, status, created, dueIn, urgent, comments, files){
+  return {id:'J-'+(jseq++), cat, km, type, title, desc, status, created:dAgo(created), due:dAgo(-dueIn), urgent:!!urgent,
+          buyer:buyerOf(cat), pm:PM_OF(cat), files:files||[], comments:(comments||[]).map(c=>({t:dAgo(c[0]), who:c[1], side:c[2], text:c[3]}))};
+}
+const jobs = [
+  J('tech_charge','KM Charge 1','price',{zh:'询价：GaN 65W 三口充电器',en:'Price quote: GaN 65W 3-port charger',ru:'Узнать цену: СЗУ GaN 65W, 3 порта'},
+    {zh:'请向 2–3 家工厂询价，数量 1000 / 3000 / 5000 个，要带彩盒包装和 CE 证书。',en:'Ask 2–3 factories for prices at 1000 / 3000 / 5000 pcs, with color box and CE certificate.',ru:'Запросить у 2–3 фабрик цены на 1000 / 3000 / 5000 шт, с цветной коробкой и сертификатом CE.'},
+    'new',0,2,true,[],['GaN65_spec.pdf']),
+  J('tech_gaming','KM Gaming','issue',{zh:'工厂 GM-21 鼠标包装 10 天没回复',en:'Factory GM-21: no reply on mouse packaging for 10 days',ru:'Фабрика GM-21 молчит 10 дней по упаковке мыши'},
+    {zh:'请打电话给工厂，确认包装印刷进度和新的出货日期，今天回复。',en:'Please call the factory, confirm packaging print status and new ship date. Reply today.',ru:'Позвонить на фабрику, узнать статус печати упаковки и новую дату отгрузки. Ответить сегодня.'},
+    'new',0,0,true),
+  J('tech_audio','KM Audio','factory',{zh:'找 TWS 降噪耳机的替代工厂',en:'Find an alternative factory for TWS ANC earbuds',ru:'Найти альтернативную фабрику для TWS с ANC'},
+    {zh:'预算 60 元以内，降噪 ≥ 30dB，需要至少 2 家工厂的报价和样品可能性。',en:'Budget under 60 RMB, ANC ≥ 30 dB. Need quotes from at least 2 factories and whether samples are possible.',ru:'Бюджет до 60 юаней, ANC от 30 дБ. Нужны цены минимум от 2 фабрик и возможность образцов.'},
+    'doing',6,-1,false,[[4,'Mr.Chen','cn',{zh:'已联系 3 家工厂，等报价。',en:'Contacted 3 factories, waiting for quotes.',ru:'Связался с 3 фабриками, ждём цены.'}]]),
+  J('tech_charge','KM Charge 2','photo',{zh:'3 合 1 充电座包装照片',en:'Photos of 3-in-1 stand packaging',ru:'Фото упаковки зарядной станции 3-в-1'},
+    {zh:'需要彩盒正面、背面、内托的照片，各 2 张。',en:'Need photos of box front, back and insert, 2 of each.',ru:'Нужны фото коробки: лицо, оборот и ложемент, по 2 шт.'},
+    'doing',2,1,false),
+  J('plotter','KM Plotter','info',{zh:'水凝胶膜 CE / RoHS 证书',en:'CE / RoHS certificates for hydrogel film',ru:'Сертификаты CE / RoHS на гидрогелевую плёнку'},
+    {zh:'向供应商 B 要证书扫描件。',en:'Get scanned certificates from supplier B.',ru:'Получить сканы сертификатов у поставщика B.'},
+    'answered',5,3,false,[[1,'Mr.Chen','cn',{zh:'证书已上传，CE 有效期到 2028 年。',en:'Certificates uploaded, CE valid until 2028.',ru:'Сертификаты загружены, CE действует до 2028 года.'}]],['CE_hydrogel.pdf','RoHS_hydrogel.pdf']),
+  J('tech_gaming','Dima','price',{zh:'鼠标约 40 元、键盘约 100 元的方案',en:'Options: mouse ~40 RMB, keyboard ~100 RMB',ru:'Варианты: мышь ~40 юаней, клавиатура ~100 юаней'},
+    {zh:'为季度汇报准备：每个价位 3 个工厂方案，带参数和图片。',en:'For the quarterly presentation: 3 factory options per price point, with specs and photos.',ru:'Для квартальной презентации: по 3 варианта фабрик на каждую цену, с характеристиками и фото.'},
+    'need_info',3,5,false,[[2,'Marvin','cn',{zh:'请问键盘要有线还是无线？需要 RGB 吗？',en:'Should the keyboard be wired or wireless? RGB needed?',ru:'Клавиатура проводная или беспроводная? RGB нужен?'}]]),
+  J('tech_blogging','KM Blogging','photo',{zh:'领夹麦克风测试视频',en:'Test video of the lavalier mic',ru:'Видео теста петличного микрофона'},
+    {zh:'户外 10 米距离录音测试，1 分钟视频。',en:'Outdoor recording test at 10 m, 1-minute video.',ru:'Тест записи на улице на 10 м, видео на 1 минуту.'},
+    'done',8,-3,false,[[5,'Panda.Ma','cn',{zh:'视频已上传。',en:'Video uploaded.',ru:'Видео загружено.'}],[4,'KM Blogging','ua',{zh:'收到，谢谢！',en:'Got it, thanks!',ru:'Принято, спасибо!'}]],['lav_test.mp4']),
+  J('tech_auto','KM Auto','info',{zh:'车充金属色起订量',en:'MOQ for car charger metal colors',ru:'MOQ на металлические цвета автозарядки'},
+    {zh:'问工厂：枪色和银色的起订量和加价。',en:'Ask the factory: MOQ and extra cost for gunmetal and silver.',ru:'Спросить у фабрики MOQ и доплату за цвета графит и серебро.'},
+    'new',1,4,false),
+  J('apple','KM Apple','info',{zh:'iPhone 17 手机壳颜色的潘通色号',en:'Pantone codes for iPhone 17 case colors',ru:'Коды Pantone для цветов чехлов iPhone 17'},
+    {zh:'5 个颜色，向工厂要潘通色号和色卡照片。',en:'5 colors: get Pantone codes and a photo of the color card from the factory.',ru:'5 цветов: получить у фабрики коды Pantone и фото цветовой карты.'},
+    'doing',3,2,false),
+  J('glass','KM Glass','price',{zh:'防窥钢化膜报价 iPhone 17 / S26',en:'Price for privacy glass iPhone 17 / S26',ru:'Цена на стекло-антишпион iPhone 17 / S26'},
+    {zh:'数量 10000 片，含包装和贴膜工具。',en:'10,000 pcs, with packaging and install kit.',ru:'10 000 шт, с упаковкой и набором для поклейки.'},
+    'new',0,3,false),
+  J('tech_home_office','Ruslan','factory',{zh:'找带无线充电的台灯工厂',en:'Find a factory for a desk lamp with wireless charging',ru:'Найти фабрику настольной лампы с беспроводной зарядкой'},
+    {zh:'需要 2–3 家工厂，看是否可以加我们的标志。',en:'Need 2–3 factories, check if our logo can be added.',ru:'Нужно 2–3 фабрики, проверить, можно ли нанести наш логотип.'},
+    'doing',4,6,false),
+  J('tech_audio','KM Audio','price',{zh:'询价：20W 便携音箱',en:'Price quote: 20 W portable speaker',ru:'Узнать цену: портативная колонка 20 Вт'},
+    {zh:'IPX7 防水，Type-C 充电，数量 1000 / 3000 个。',en:'IPX7 waterproof, Type-C charging, 1000 / 3000 pcs.',ru:'Влагозащита IPX7, зарядка Type-C, 1000 / 3000 шт.'},
+    'new',1,3,false),
+  J('tech_gaming','KM Gaming','photo',{zh:'游戏耳机 7.1 新配色照片',en:'Photos of new 7.1 headset colors',ru:'Фото новых цветов наушников 7.1'},
+    {zh:'白色和粉色，各拍正面、侧面和细节。',en:'White and pink: front, side and detail shots of each.',ru:'Белый и розовый: лицо, бок и детали каждого.'},
+    'doing',2,1,false),
+  J('tech_gaming','KM Gaming','info',{zh:'游戏麦克风 RGB 灯效模式',en:'RGB light modes of the gaming mic',ru:'Режимы RGB у игрового микрофона'},
+    {zh:'问工厂有几种灯效，能不能用软件控制。',en:'Ask the factory how many light modes and whether software can control them.',ru:'Узнать у фабрики, сколько режимов подсветки и можно ли управлять через программу.'},
+    'answered',4,2,false,[[1,'Marvin','cn',{zh:'有 8 种灯效，可以用软件控制，支持 Windows。',en:'8 light modes, controllable by software, Windows supported.',ru:'8 режимов, управление через программу, поддерживается Windows.'}]]),
+  J('tech_blogging','KM Blogging','factory',{zh:'找补光灯三脚架工厂',en:'Find a factory for ring light tripods',ru:'Найти фабрику штативов с кольцевой лампой'},
+    {zh:'高度 1.6–2 米，带蓝牙遥控，预算 45 元以内。',en:'Height 1.6–2 m, Bluetooth remote, budget under 45 RMB.',ru:'Высота 1,6–2 м, Bluetooth-пульт, бюджет до 45 юаней.'},
+    'doing',3,2,false),
+  J('tech_transport_trends_seasonal','KM Trends','price',{zh:'询价：暖手宝充电宝',en:'Price quote: hand warmer power bank',ru:'Узнать цену: грелка-повербанк'},
+    {zh:'5000mAh，两档温度，2000 个，冬季急需。',en:'5000 mAh, two heat levels, 2000 pcs, urgent for winter.',ru:'5000 мАч, два режима нагрева, 2000 шт, срочно к зиме.'},
+    'new',0,1,true),
+  J('tech_transport_trends_seasonal','KM Trends','info',{zh:'LED 灯串 CE 证书',en:'CE certificate for LED garland',ru:'Сертификат CE на LED-гирлянду'},
+    {zh:'需要 CE 证书扫描件。',en:'Need a scan of the CE certificate.',ru:'Нужен скан сертификата CE.'},
+    'need_info',2,4,false,[[1,'Panda.Ma','cn',{zh:'请问需要哪个型号的证书？10 米还是 5 米？',en:'Which model do you need the certificate for, 10 m or 5 m?',ru:'На какую модель нужен сертификат: 10 м или 5 м?'}]]),
+  J('tech_auto','KM Auto','issue',{zh:'磁吸车载支架磁力不足',en:'Magnetic car holder: magnet too weak',ru:'Магнитный автодержатель: слабый магнит'},
+    {zh:'客户反馈手机会掉，请工厂说明磁铁规格，并给出改进方案。',en:'Customers report phones falling off. Ask the factory for the magnet spec and a fix.',ru:'Покупатели жалуются, что телефон падает. Запросить у фабрики характеристики магнита и решение.'},
+    'doing',2,-1,true),
+  J('tech_auto','KM Auto','price',{zh:'询价：车载吸尘器',en:'Price quote: car vacuum cleaner',ru:'Узнать цену: автомобильный пылесос'},
+    {zh:'无线款，吸力 ≥ 8000Pa，1000 个。',en:'Cordless, suction ≥ 8000 Pa, 1000 pcs.',ru:'Беспроводной, всасывание от 8000 Па, 1000 шт.'},
+    'answered',5,2,false,[[1,'Mia','cn',{zh:'两家报价：58 元和 63 元，详见附件。',en:'Two quotes: 58 and 63 RMB, see attachment.',ru:'Две цены: 58 и 63 юаня, подробности в файле.'}]],['vacuum_quotes.xlsx']),
+  J('tech_home_office','KM Home Office','price',{zh:'询价：USB 加湿器',en:'Price quote: USB humidifier',ru:'Узнать цену: USB-увлажнитель'},
+    {zh:'300ml，USB 供电，带夜灯，2000 个。',en:'300 ml, USB powered, with night light, 2000 pcs.',ru:'300 мл, питание USB, с ночником, 2000 шт.'},
+    'new',0,3,false),
+  J('tech_home_office','KM Home Office','photo',{zh:'感应夜灯包装照片',en:'Photos of night light packaging',ru:'Фото упаковки ночника'},
+    {zh:'彩盒六个面的照片。',en:'Photos of all six sides of the box.',ru:'Фото всех шести сторон коробки.'},
+    'doing',1,0,false),
+  J('tech_home_office','Ruslan','info',{zh:'桌面收纳盒材料',en:'Desk organizer material',ru:'Материал органайзера для стола'},
+    {zh:'确认是 ABS 还是 PP，能不能做竹木款。',en:'Confirm ABS or PP, and whether a bamboo version is possible.',ru:'Уточнить: ABS или PP, и можно ли сделать версию из бамбука.'},
+    'done',7,-2,false,[[5,'Lily','cn',{zh:'是 PP 材料，可以做竹木款，起订量 1000 个。',en:'It is PP. Bamboo version possible, MOQ 1000.',ru:'Материал PP. Бамбук возможен, MOQ 1000 шт.'}],[4,'Ruslan','ua',{zh:'收到，谢谢！',en:'Got it, thanks!',ru:'Принято, спасибо!'}]]),
+  J('android','KM Android','photo',{zh:'三星 S26 防摔壳跌落测试视频',en:'Drop test video: Samsung S26 case',ru:'Видео теста падения чехла Samsung S26'},
+    {zh:'1.5 米高度跌落 10 次，全程录像。',en:'10 drops from 1.5 m, record the whole test.',ru:'10 падений с 1,5 м, снять весь тест.'},
+    'doing',2,1,false),
+  J('apple','KM Apple','price',{zh:'询价：iPad 保护套',en:'Price quote: iPad folio case',ru:'Узнать цену: чехол-книжка iPad'},
+    {zh:'iPad 10 / Air / Pro 三个尺寸，每款 1000 个。',en:'iPad 10 / Air / Pro, 1000 pcs each.',ru:'iPad 10 / Air / Pro, по 1000 шт.'},
+    'new',1,4,false),
+  J('apple','KM Apple','info',{zh:'MagSafe 卡包磁力参数',en:'Magnet spec of MagSafe wallet',ru:'Сила магнита у MagSafe-кошелька'},
+    {zh:'需要磁力数值（N）和测试报告。',en:'Need the magnet force (N) and a test report.',ru:'Нужна сила магнита (Н) и отчёт о тесте.'},
+    'need_info',3,3,false,[[2,'Xiao Zhan','cn',{zh:'请问是哪个型号？带支架还是不带支架？',en:'Which model, with or without stand?',ru:'Какая модель: с подставкой или без?'}]]),
+  J('glass','KM Glass','issue',{zh:'贴膜器尺寸偏差',en:'Install kit size mismatch',ru:'Аппликатор не совпадает по размеру'},
+    {zh:'客户反馈 iPhone 16 贴膜器偏了 1mm，请工厂确认并改模。',en:'Customers say the iPhone 16 install kit is off by 1 mm. Ask the factory to confirm and fix the mold.',ru:'Покупатели пишут, что аппликатор для iPhone 16 смещён на 1 мм. Фабрике проверить и исправить форму.'},
+    'doing',3,-2,true),
+  J('glass','KM Glass','price',{zh:'询价：磨砂钢化膜',en:'Price quote: matte tempered glass',ru:'Узнать цену: матовое защитное стекло'},
+    {zh:'iPhone 15–17 全系列，每款 5000 片。',en:'Full iPhone 15–17 range, 5000 pcs per model.',ru:'Вся линейка iPhone 15–17, по 5000 шт. на модель.'},
+    'answered',4,1,false,[[1,'Xiao Liao','cn',{zh:'报价已上传：每片 2.8 元，含包装。',en:'Quote uploaded: 2.8 RMB per piece incl. packaging.',ru:'Цена загружена: 2,8 юаня за штуку с упаковкой.'}]],['matte_glass_quote.xlsx']),
+  J('glass','KM Glass','photo',{zh:'新包装盒照片',en:'Photos of the new packaging box',ru:'Фото новой упаковки'},
+    {zh:'正面、背面和内卡照片。',en:'Front, back and insert card.',ru:'Лицо, оборот и вкладыш.'},
+    'new',0,2,false),
+];
+const JF = {q:'', type:'', mine:true};
+const jobOpen = j => ['new','doing'].includes(j.status);
+
+function jobCard(j){
+  const left = dayDiff(j.due, NOW), active = j.status!=='done';
+  const cls = !active ? '' : (left<0 ? 'over' : (left<=1 ? 'soon' : ''));
+  const mine = myCats().includes(j.cat);
+  return `<article class="card jst-${j.status}">
+    <div class="c-top"><div class="c-title"><button type="button" data-job="${j.id}">${j.urgent&&active?`<span class="urg">${t().urgent}</span>`:''}${L(j.title)}</button></div><span class="pill jp-${j.status}">${t().jst[j.status]}</span></div>
+    <div class="meta"><span class="mono">${j.id}</span><span class="chip">${t().jtype[j.type]}</span><span class="chip">${catLabel(j.cat)}</span><span>${t().from}: <b>${j.km}</b></span>${j.comments.length?`<span>💬 ${j.comments.length}</span>`:''}</div>
+    <div class="meta"><span class="due ${cls}">${left<0&&active?'⚠ ':''}${t().due}: ${fmtD(j.due)} · ${active ? t().left(left) : t().jst.done}</span><span>${t().assignee}: ${j.buyer}</span></div>
+    <div class="acts">${j.status==='new'&&mine?`<button type="button" class="btn" data-jact="start" data-id="${j.id}">${t().jStart}</button>`:''}<button type="button" class="btn sec" data-job="${j.id}">${t().jOpen}</button></div>
+  </article>`;
+}
+function renderJobs(){
+  const cats = myCats();
+  const list = jobs.filter(j=>{
+    if (JF.mine && user!==LEAD && !cats.includes(j.cat)) return false;
+    if (JF.type && j.type!==JF.type) return false;
+    if (JF.q){ const x = (j.id+' '+L(j.title)+' '+j.title.ru+' '+j.title.en+' '+j.km).toLowerCase(); if (!x.includes(JF.q)) return false; }
+    return true;
+  });
+  const need = list.filter(jobOpen).sort((a,b)=>(dayDiff(a.due,NOW)-dayDiff(b.due,NOW)) || (b.urgent-a.urgent));
+  const wait = list.filter(j=>['need_info','answered'].includes(j.status));
+  const done = list.filter(j=>j.status==='done');
+  const catsHtml = user===LEAD ? `<span>${t().allCats}</span>` : `<span>${t().myCats}</span>${cats.map(c=>`<span class="chip">${catLabel(c)}</span>`).join('')}`;
+  $('#main').innerHTML = `<div class="me"><b>${t().hello}, ${user}</b>${catsHtml}</div>
+    <div class="filters">
+      <input id="j-q" type="search" placeholder="${t().jsearch}" value="${JF.q}" aria-label="${t().jsearch}">
+      <select id="j-type" aria-label="${t().allTypes}"><option value="">${t().allTypes}</option>${Object.keys(t().jtype).map(k=>`<option value="${k}"${JF.type===k?' selected':''}>${t().jtype[k]}</option>`).join('')}</select>
+      ${user===LEAD?'':`<label class="chk"><input type="checkbox" id="j-mine"${JF.mine?' checked':''}> ${t().onlyMine}</label>`}
+    </div>
+    <h2>${t().needMe} <span class="cnt">${need.length}</span></h2>
+    ${need.length ? `<div class="grid">${need.map(jobCard).join('')}</div>` : `<div class="empty">${t().jNone}</div>`}
+    <h2>${t().jWait} <span class="cnt">${wait.length}</span></h2>
+    ${wait.length ? `<div class="grid">${wait.map(jobCard).join('')}</div>` : `<div class="empty">${t().noWait}</div>`}
+    <details class="donebox"><summary>${t().jDone} <span class="cnt" style="font-size:12px;color:var(--muted)">${done.length}</span></summary>
+      ${done.length ? `<div class="grid">${done.map(jobCard).join('')}</div>` : `<div class="empty">${t().noWait}</div>`}</details>`;
+  $('#j-q').oninput = e=>{ JF.q = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; render(); const el = $('#j-q'); el.focus(); el.setSelectionRange(pos,pos); };
+  $('#j-type').onchange = e=>{ JF.type = e.target.value; render(); };
+  const jm = $('#j-mine'); if (jm) jm.onchange = e=>{ JF.mine = e.target.checked; render(); };
+}
+function renderJobDrawer(){
+  const j = jobs.find(x=>x.id===openJob);
+  if (!j){ closeDrawer(); return; }
+  const mine = myCats().includes(j.cat), left = dayDiff(j.due, NOW), active = j.status!=='done';
+  let acts = '';
+  if (mine && j.status==='new') acts = `<div class="acts"><button type="button" class="btn" data-jact="start" data-id="${j.id}">${t().jStart}</button></div>`;
+  if (mine && j.status==='doing') acts = `<textarea class="reply" id="jr" placeholder="${t().jPh}" aria-label="${t().jPh}"></textarea>
+    <div class="acts" style="margin-top:8px"><button type="button" class="btn" data-jact="submit" data-id="${j.id}">${t().jSubmit}</button><button type="button" class="btn sec" data-jact="ask" data-id="${j.id}">${t().jAsk}</button><button type="button" class="btn sec" data-jact="attach" data-id="${j.id}">${t().jAttach}</button></div>`;
+  let demo = '';
+  if (j.status==='need_info') demo = `<button type="button" class="btn demo" data-km="answer" data-id="${j.id}">${t().kmAnswer}</button>`;
+  if (j.status==='answered') demo = `<button type="button" class="btn demo" data-km="done" data-id="${j.id}">${t().kmDone}</button><button type="button" class="btn demo" data-km="more" data-id="${j.id}">${t().kmMore}</button>`;
+  $('#drawer').innerHTML = `
+    <div class="c-top"><span class="mono" style="color:var(--muted)">${j.id}</span><span class="pill jp-${j.status}">${t().jst[j.status]}</span></div>
+    <h3>${j.urgent&&active?`<span class="urg">${t().urgent}</span>`:''}${L(j.title)}</h3>
+    <dl class="kv">
+      <dt>${t().cat}</dt><dd>${t().jtype[j.type]} · ${catLabel(j.cat)} <span class="chip code">${j.cat}</span></dd>
+      <dt>${t().from}</dt><dd>${j.km}</dd>
+      <dt>${t().assignee}</dt><dd>${j.buyer}</dd>
+      <dt>${t().cc}</dt><dd>${j.pm}</dd>
+      <dt>${t().created}</dt><dd>${fmtD(j.created)} · ${t().ago(Math.floor((NOW-j.created)/86400000))}</dd>
+      <dt>${t().due}</dt><dd class="due ${active&&left<0?'over':(active&&left<=1?'soon':'')}">${fmtD(j.due)} · ${active?t().left(left):t().jst.done}</dd>
+    </dl>
+    <div class="sec-t">${t().desc}</div>
+    <div class="desc">${lang!=='ru'?`<small>${t().autoTr}</small>`:''}${L(j.desc)}
+      ${lang!=='ru'?`<details class="orig"><summary>${t().orig}</summary><div>${j.desc.ru}</div></details>`:''}</div>
+    ${j.files.length?`<div class="sec-t">${t().file}</div><div class="acts">${j.files.map(f=>`<button type="button" class="file" data-jfile="${f}">${f}</button>`).join('')}</div>`:''}
+    <div class="sec-t">${t().convo}</div>
+    ${j.comments.length ? `<div class="msgs">${j.comments.map(c=>`<div class="m ${c.side}"><small>${fmtDT(c.t)} · ${c.who}</small>${L(c.text)}</div>`).join('')}</div>` : `<div class="waiting">—</div>`}
+    <div style="margin-top:14px">${acts}</div>
+    ${demo?`<div class="acts" style="margin-top:10px">${demo}</div>`:''}
+    <div class="acts" style="margin-top:14px"><button type="button" class="btn sec" id="d-close">${t().close}</button></div>`;
+  $('#drawer').hidden = false; $('#scrim').hidden = false;
+  $('#d-close').onclick = closeDrawer;
+}
+function jobAct(id, a){
+  const j = jobs.find(x=>x.id===id);
+  const say = (who, side, text) => j.comments.push({t:new Date(), who, side, text});
+  if (a==='start'){ j.status = 'doing'; }
+  else if (a==='attach'){ j.files.push('photo_'+(j.files.length+1)+'.jpg'); toast(t().attached); render(); return; }
+  else if (a==='submit' || a==='ask'){
+    const el = document.getElementById('jr'), txt = el ? el.value.trim() : '';
+    if (!txt){ toast(t().needText); if (el) el.focus(); return; }
+    say(user, 'cn', {zh:txt, en:txt, ru:txt});
+    j.status = a==='submit' ? 'answered' : 'need_info';
+  }
+  toast(t().done); render();
+}
+function kmAct(id, a){
+  const j = jobs.find(x=>x.id===id);
+  const txt = k => ({zh:TJ.zh[k], en:TJ.en[k], ru:TJ.ru[k]});
+  if (a==='done'){ j.comments.push({t:new Date(), who:j.km, side:'ua', text:txt('kmDoneText')}); j.status = 'done'; }
+  if (a==='more'){ j.comments.push({t:new Date(), who:j.km, side:'ua', text:txt('kmMoreText')}); j.status = 'doing'; }
+  if (a==='answer'){ j.comments.push({t:new Date(), who:j.km, side:'ua', text:txt('kmAnswerText')}); j.status = 'doing'; }
+  toast(t().done); render();
+}
+
+/* ---------- состояние ---------- */
+const store = { get(k,d){ try { const v = localStorage.getItem(k); return v===null ? d : v; } catch(e){ return d; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+let lang = store.get('cs-lang','zh'); if (!T[lang]) lang = 'zh';
+let user = store.get('cs-user','Mr.Chen'); if (!BUYERS[user] && user!==LEAD) user = 'Mr.Chen';
+let view = 'jobs', openId = null, openJob = null;
+const F = {q:'', st:'', cat:'', mine:true};
+const $ = s => document.querySelector(s);
+const t = () => T[lang];
+const L = o => (o && typeof o==='object') ? (o[lang] || o.en || o.zh) : o;
+const myCats = () => user===LEAD ? Object.keys(CATS) : BUYERS[user];
+const daysIn = s => Math.floor((NOW - s.since)/86400000);
+const isOver = s => LIMIT[s.status]!==undefined && daysIn(s) > LIMIT[s.status];
+const catLabel = c => `${L(CATS[c])}`;
+
+/* ---------- рендер ---------- */
+function renderChrome(){
+  document.documentElement.lang = lang==='zh' ? 'zh-CN' : lang;
+  $('#app-name').innerHTML = `Proove ${lang==='zh'?'样品管理':lang==='en'?'Samples':'Образцы'}<span class="demo">${t().demo}</span>`;
+  $('#app-sub').textContent = t().sub;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
+  $('#lbl-user').textContent = t().user;
+  $('#user').innerHTML = [...Object.keys(BUYERS).map(b=>`<option value="${b}">${b}</option>`), `<option value="${LEAD}">${LEAD} · ${t().lead}</option>`].join('');
+  $('#user').value = user;
+  $('#lbl-tasks').textContent = t().tasks; $('#lbl-all').textContent = t().all; $('#lbl-how').textContent = t().how;
+  const n = samples.filter(s=>myCats().includes(s.cat) && BUYER_ACTION.includes(s.status)).length;
+  $('#b-tasks').textContent = n; $('#b-tasks').hidden = !n;
+  $('#lbl-jobs').textContent = t().jobs;
+  const nj = jobs.filter(j=>myCats().includes(j.cat) && jobOpen(j)).length;
+  $('#b-jobs').textContent = nj; $('#b-jobs').hidden = !nj;
+  ['jobs','tasks','all','how'].forEach(v=>$('#t-'+v).setAttribute('aria-selected', String(v===view)));
+  $('#theme-btn').textContent = {auto:'◐',light:'☀',dark:'☾'}[theme];
+}
+function card(s){
+  const over = isOver(s), dd = daysIn(s);
+  return `<article class="card st-${s.status}">
+    <div class="c-top"><div class="c-title"><button type="button" data-open="${s.id}">${L(s.title)}</button></div><span class="pill p-${s.status}">${t().st[s.status]}</span></div>
+    <div class="meta"><span class="mono">${s.id}</span>${s.round>1?`<span>${t().round(s.round)}</span>`:''}<span class="chip">${catLabel(s.cat)}</span><span class="chip code">${s.cat}</span><span>${t().qty}: ${s.qty} ${t().pcs}</span></div>
+    <div class="meta"><span>${t().requester}: <b>${s.km}</b></span><span>${t().buyer}: ${s.buyer}</span><span class="stay ${over?'over':''}">${over?'⚠ '+t().over+' · ':''}${t().stay(dd)}</span></div>
+    <div class="acts">${actions(s, false)}</div>
+  </article>`;
+}
+function actions(s, inDrawer){
+  const mine = myCats().includes(s.cat);
+  const fileBtn = `<button type="button" class="file" data-file="${s.id}">${s.file}</button>`;
+  let a = '';
+  if (mine){
+    if (s.status==='new') a = `<button type="button" class="btn" data-act="take" data-id="${s.id}">${t().take}</button>`;
+    else if (s.status==='ordering') a = `<button type="button" class="btn" data-act="received" data-id="${s.id}">${t().received}</button>`;
+    else if (s.status==='send_ua') a = `<button type="button" class="btn" data-act="to_ship" data-id="${s.id}">${t().toShip}</button>`;
+    else if (s.status==='to_ship') a = `<input class="trk" id="trk-${s.id}" placeholder="${t().trk}" aria-label="${t().trk}"><button type="button" class="btn" data-act="shipped" data-id="${s.id}">${t().shipped}</button>`;
+    else if (s.status==='pm_check') a = `<span class="waiting">${t().waitPm}</span>`;
+    else if (s.status==='shipped') a = `<span class="waiting">${t().waitUa}</span>`;
+  }
+  let demo = '';
+  if (inDrawer && s.status==='pm_check') demo = `<div class="sec-t">${t().pmSim}</div><div class="acts">${['send_ua','approved_cn','rejected_cn','rework'].map(k=>`<button type="button" class="btn demo" data-pm="${k}" data-id="${s.id}">${t()[{send_ua:'pmSend',approved_cn:'pmOk',rejected_cn:'pmNo',rework:'pmRework'}[k]]}</button>`).join('')}</div>`;
+  if (inDrawer && s.status==='shipped') demo = `<div class="acts"><button type="button" class="btn demo" data-ua="${s.id}">${t().uaSim}</button></div>`;
+  return fileBtn + a + (inDrawer ? '</div>'+demo+'<div class="acts">' : '');
+}
+function renderTasks(){
+  const cats = myCats();
+  const mine = samples.filter(s=>cats.includes(s.cat));
+  const need = mine.filter(s=>BUYER_ACTION.includes(s.status)).sort((a,b)=>(isOver(b)-isOver(a)) || (a.since-b.since));
+  const wait = mine.filter(s=>WAIT_OTHERS.includes(s.status));
+  const catsHtml = user===LEAD ? `<span>${t().allCats}</span>` : `<span>${t().myCats}</span>${cats.map(c=>`<span class="chip">${catLabel(c)}</span>`).join('')}`;
+  $('#main').innerHTML = `<div class="me"><b>${t().hello}, ${user}</b>${catsHtml}</div>
+    <h2>${t().needMe} <span class="cnt">${need.length}</span></h2>
+    ${need.length ? `<div class="grid">${need.map(card).join('')}</div>` : `<div class="empty">${t().noTasks}</div>`}
+    <h2>${t().waitOthers} <span class="cnt">${wait.length}</span></h2>
+    ${wait.length ? `<div class="grid">${wait.map(card).join('')}</div>` : `<div class="empty">${t().noWait}</div>`}`;
+}
+function renderAll(){
+  const cats = myCats();
+  const list = samples.filter(s=>{
+    if (F.mine && !cats.includes(s.cat)) return false;
+    if (F.st && s.status!==F.st) return false;
+    if (F.cat && s.cat!==F.cat) return false;
+    if (F.q){ const x = (s.id+' '+L(s.title)+' '+s.title.ru+' '+s.title.en+' '+s.km).toLowerCase(); if (!x.includes(F.q)) return false; }
+    return true;
+  }).sort((a,b)=>b.created-a.created);
+  $('#main').innerHTML = `<div class="filters">
+      <input id="f-q" type="search" placeholder="${t().search}" value="${F.q}" aria-label="${t().search}">
+      <select id="f-st" aria-label="${t().allSt}"><option value="">${t().allSt}</option>${Object.keys(t().st).map(k=>`<option value="${k}"${F.st===k?' selected':''}>${t().st[k]}</option>`).join('')}</select>
+      <select id="f-cat" aria-label="${t().allC}"><option value="">${t().allC}</option>${Object.keys(CATS).map(c=>`<option value="${c}"${F.cat===c?' selected':''}>${catLabel(c)}</option>`).join('')}</select>
+      ${user===LEAD?'':`<label class="chk"><input type="checkbox" id="f-mine"${F.mine?' checked':''}> ${t().onlyMine}</label>`}
+    </div>
+    ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">${t().none}</div>`}`;
+  $('#f-q').oninput = e=>{ F.q = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; renderAll(); bind(); const el=$('#f-q'); el.focus(); el.setSelectionRange(pos,pos); };
+  $('#f-st').onchange = e=>{ F.st = e.target.value; render(); };
+  $('#f-cat').onchange = e=>{ F.cat = e.target.value; render(); };
+  const fm = $('#f-mine'); if (fm) fm.onchange = e=>{ F.mine = e.target.checked; render(); };
+}
+function renderHow(){
+  $('#main').innerHTML = `<h2 style="margin-top:0">${t().howTitle}</h2>
+    <div class="legend"><span style="--c:var(--accent)">${t().legend.ua}</span><span style="--c:var(--risk)">${t().legend.cn}</span><span style="--c:var(--ok)">${t().legend.pm}</span></div>
+    <div class="flow">${t().flow.map((f,i)=>`<div class="fstep ${f[0]}"><div class="n">${i+1}</div><div><b>${f[1]}</b><small>${f[2]}</small></div></div>`).join('')}</div>
+    <h2 style="margin-top:24px">${t().howJobs}</h2>
+    <div class="flow">${t().jflow.map((f,i)=>`<div class="fstep ${f[0]}"><div class="n">${i+1}</div><div><b>${f[1]}</b><small>${f[2]}</small></div></div>`).join('')}</div>
+    <div class="rules"><h4>${t().rules}</h4><ul>${t().rulesList.map(r=>`<li>${r}</li>`).join('')}</ul></div>`;
+}
+function renderDrawer(){
+  const s = samples.find(x=>x.id===openId);
+  if (!s){ $('#drawer').hidden = true; $('#scrim').hidden = true; return; }
+  const step = STEP_OF[s.status], over = isOver(s);
+  const branch = s.status==='approved_cn' ? `<div class="branch ok">✓ ${t().st.approved_cn}</div>` : s.status==='rejected_cn' ? `<div class="branch no">✕ ${t().st.rejected_cn}</div>` : '';
+  const origLang = lang==='ru' ? null : s.desc.ru;
+  $('#drawer').innerHTML = `
+    <div class="c-top"><span class="mono" style="color:var(--muted)">${s.id}${s.round>1?' · '+t().round(s.round):''}</span><span class="pill p-${s.status}">${t().st[s.status]}</span></div>
+    <h3>${L(s.title)}</h3>
+    <div class="steps">${t().steps.map((x,i)=>`<div class="step ${i<=step?'on':''} ${i===step?'cur':''}"><i></i>${x}</div>`).join('')}</div>${branch}
+    <dl class="kv">
+      <dt>${t().cat}</dt><dd>${catLabel(s.cat)} <span class="chip code">${s.cat}</span></dd>
+      <dt>${t().qty}</dt><dd>${s.qty} ${t().pcs}</dd>
+      <dt>${t().requester}</dt><dd>${s.km}</dd>
+      <dt>${t().buyer}</dt><dd>${s.buyer}</dd>
+      <dt>${t().pm}</dt><dd>${s.pm}</dd>
+      <dt>${t().created}</dt><dd>${fmtD(s.created)} · ${t().ago(Math.floor((NOW-s.created)/86400000))}</dd>
+      ${s.tracking?`<dt>${t().tracking}</dt><dd class="mono">${s.tracking}</dd>`:''}
+      ${LIMIT[s.status]!==undefined?`<dt>⏱</dt><dd class="stay ${over?'over':''}">${over?t().over+' · ':''}${t().stay(daysIn(s))}</dd>`:''}
+    </dl>
+    <div class="sec-t">${t().desc}</div>
+    <div class="desc">${lang!=='ru'?`<small>${t().autoTr}</small>`:''}${L(s.desc)}
+      ${origLang?`<details class="orig"><summary>${t().orig}</summary><div>${origLang}</div></details>`:''}</div>
+    ${s.pmNote?`<div class="sec-t">${t().pmNote}</div><div class="pmnote">${L(s.pmNote)}</div>`:''}
+    <div class="sec-t">${t().photos}</div>
+    <div class="photos">${s.photos.map(p=>`<img src="${p}" alt="">`).join('')}<label class="upl">${t().addPhoto}<input type="file" accept="image/*" data-photo="${s.id}"></label></div>
+    <div class="sec-t">${t().history}</div>
+    <ul class="tl">${s.history.slice().reverse().map(h=>`<li class="${h.side}"><div><div class="w">${fmtDT(h.t)} · ${h.who}</div><div>${H[lang][h.key]}${h.note?`: <span class="mono">${h.note}</span>`:''}</div></div></li>`).join('')}</ul>
+    <div class="acts" style="margin-top:14px">${actions(s, true)}<button type="button" class="btn sec" id="d-close">${t().close}</button></div>`;
+  $('#drawer').hidden = false; $('#scrim').hidden = false;
+  $('#d-close').onclick = closeDrawer;
+}
+function closeDrawer(){ openId = null; openJob = null; $('#drawer').hidden = true; $('#scrim').hidden = true; }
+
+function render(){
+  renderChrome();
+  if (view==='jobs') renderJobs(); else if (view==='tasks') renderTasks(); else if (view==='all') renderAll(); else renderHow();
+  if (openJob) renderJobDrawer(); else if (openId) renderDrawer();
+  bind();
+}
+function bind(){
+  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ openJob = null; openId = b.dataset.open; renderDrawer(); bind(); });
+  document.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{ openId = null; openJob = b.dataset.job; renderJobDrawer(); bind(); });
+  document.querySelectorAll('[data-jact]').forEach(b=>b.onclick=()=>jobAct(b.dataset.id, b.dataset.jact));
+  document.querySelectorAll('[data-km]').forEach(b=>b.onclick=()=>kmAct(b.dataset.id, b.dataset.km));
+  document.querySelectorAll('[data-jfile]').forEach(b=>b.onclick=()=>toast(t().dl+': '+b.textContent));
+  document.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>toast(t().dl+': '+b.textContent));
+  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.id, b.dataset.act));
+  document.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>pmDecide(b.dataset.id, b.dataset.pm));
+  document.querySelectorAll('[data-ua]').forEach(b=>b.onclick=()=>{ const s = samples.find(x=>x.id===b.dataset.ua); move(s,'received_ua','h_received_ua',s.km,'ua'); });
+  document.querySelectorAll('[data-photo]').forEach(inp=>inp.onchange=()=>{
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const s = samples.find(x=>x.id===inp.dataset.photo); const r = new FileReader();
+    r.onload = ()=>{ s.photos.push(r.result); s.history.push({t:new Date(), who:user, side:'cn', key:'h_photo'}); render(); };
+    r.readAsDataURL(f);
+  });
+}
+function move(s, status, key, who, side, note){
+  s.status = status; s.since = new Date();
+  s.history.push({t:new Date(), who, side, key, note});
+  toast(t().done); render();
+}
+function act(id, a){
+  const s = samples.find(x=>x.id===id);
+  if (a==='take') move(s,'ordering','h_take',user,'cn');
+  else if (a==='received') move(s,'pm_check','h_received',user,'cn');
+  else if (a==='to_ship') move(s,'to_ship','h_to_ship',user,'cn');
+  else if (a==='shipped'){ const el = document.getElementById('trk-'+id); s.tracking = el ? el.value.trim() : ''; move(s,'shipped','h_shipped',user,'cn', s.tracking||undefined); }
+}
+function pmDecide(id, k){
+  const s = samples.find(x=>x.id===id);
+  if (k==='rework'){ s.round += 1; move(s,'ordering','h_rework',s.pm,'pm'); return; }
+  move(s, k, 'h_'+k, s.pm, 'pm');
+}
+
+let tt; function toast(m){ const el = $('#toast'); el.textContent = m; el.hidden = false; clearTimeout(tt); tt = setTimeout(()=>el.hidden = true, 2400); }
+
+/* тема */
+const THEMES = ['auto','light','dark'];
+let theme = store.get('cs-theme','auto'); if (!THEMES.includes(theme)) theme = 'auto';
+function applyTheme(){ if (theme==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme); }
+$('#theme-btn').onclick = ()=>{ theme = THEMES[(THEMES.indexOf(theme)+1)%3]; store.set('cs-theme', theme); applyTheme(); renderChrome(); };
+
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ lang = b.dataset.lang; store.set('cs-lang', lang); render(); });
+$('#user').onchange = e=>{ user = e.target.value; store.set('cs-user', user); F.mine = true; F.cat=''; render(); };
+['jobs','tasks','all','how'].forEach(v=>$('#t-'+v).onclick=()=>{ view = v; closeDrawer(); render(); window.scrollTo(0,0); });
+$('#scrim').onclick = closeDrawer;
+document.addEventListener('keydown', e=>{ if (e.key==='Escape') closeDrawer(); });
+
+applyTheme(); render();
+</script>
+
+</html>
